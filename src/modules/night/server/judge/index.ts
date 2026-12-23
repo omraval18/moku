@@ -2,7 +2,11 @@ import "server-only";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Command, detectCommands } from "@/modules/code/server";
+import {
+  type Command,
+  detectCommands,
+  installPackages,
+} from "@/modules/code/server";
 import type { Judge } from "../../ports";
 import { restore, run, shield } from "../worktrees";
 import { checkDiff } from "./rules";
@@ -60,6 +64,11 @@ export function createJudge(options: JudgeOptions = {}): Judge {
   }
 
   return {
+    async install(worktree) {
+      await mkdir(home, { recursive: true });
+      // When it fails, the checks say so and the job gets its reason there.
+      await installPackages(worktree, cleanEnv(home));
+    },
     async check(job, worktree, diff) {
       await restore(worktree);
       const reasons = checkDiff(job.file, diff);

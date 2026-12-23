@@ -77,8 +77,11 @@ export function createSteps(ports: Ports): Steps {
     }),
 
     fix: agentStep(async (job) => {
+      const worktree = await persist(() => worktrees.prepare(job));
+      // Fixer has no network, so without this it cannot run the tests.
+      await judge.install(worktree);
       const { session, tokens } = await agents.fix({
-        worktree: await persist(() => worktrees.prepare(job)),
+        worktree,
         file: job.file,
         brief: job.brief ?? "",
         lastError: job.lastError,

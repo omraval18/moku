@@ -67,6 +67,7 @@ export function createAgents(options: {
       ...["--build-provider-profile", "chatgpt"],
       ...(model ? ["--build-base-model", model] : []),
       ...["--access", "workspace"],
+      ...["--shell-sandbox", "required"],
       ...["--prompt-permission-mode", "fail-on-ask"],
       ...refuseRequests,
       "--allow-network=deny",

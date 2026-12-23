@@ -29,7 +29,10 @@ const withoutScripts: Record<string, string[]> = {
  * Agents have no network, so Moku gets the packages, once per folder. Returns
  * nothing when there is nothing to do.
  */
-export function installPackages(folder: string): Promise<Failure> | null {
+export function installPackages(
+  folder: string,
+  env = userEnv(),
+): Promise<Failure> | null {
   const marker = path.join(folder, "node_modules", ".moku-installed");
   // An agent that tried to install by itself can leave a half empty folder.
   const isDone =
@@ -39,7 +42,7 @@ export function installPackages(folder: string): Promise<Failure> | null {
   const command = isDone ? null : installCommand(folder);
   // Yarn can be told by the repo to run a program of the repo.
   if (!command || !withoutScripts[command[0]]) return null;
-  const job = install(folder, command)
+  const job = install(folder, command, env)
     .then(() => writeFile(marker, ""))
     .then(() => null)
     .catch((error: Error) => error.message.trim().slice(-1_500))
@@ -48,19 +51,25 @@ export function installPackages(folder: string): Promise<Failure> | null {
   return job;
 }
 
-const install = (folder: string, [program, ...args]: Command) =>
+const userEnv = (): NodeJS.ProcessEnv => ({
+  NODE_ENV: "development",
+  PATH: process.env.PATH,
+  HOME: process.env.HOME,
+  CI: "1",
+});
+
+const install = (
+  folder: string,
+  [program, ...args]: Command,
+  env: NodeJS.ProcessEnv,
+) =>
   new Promise<void>((resolve, reject) => {
     execFile(
       program,
       [...args, ...withoutScripts[program]],
       {
         cwd: folder,
-        env: {
-          NODE_ENV: "development",
-          PATH: process.env.PATH,
-          HOME: process.env.HOME,
-          CI: "1",
-        },
+        env,
         timeout: 5 * 60_000,
         maxBuffer: 16 * 1024 * 1024,
       },

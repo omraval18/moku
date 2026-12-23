@@ -63,6 +63,8 @@ export type Worktrees = {
 };
 
 export type Judge = {
+  /** Gets the packages, so that Fixer can run the tests without a network. */
+  install(worktree: string): Promise<void>;
   /** The reasons to reject the change. An empty list is a pass. */
   check(job: NightJob, worktree: string, diff: string): Promise<string[]>;
 };
