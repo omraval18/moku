@@ -1,0 +1,83 @@
+{"t":"2026-12-23T16:05:21.664Z","job":null,"agent":"engine","step":"started","message":"night on omraval18/nchat-moku-test"}
+{"t":"2026-12-23T16:06:00.874Z","job":null,"agent":"engine","step":"queue","message":"added 5 jobs"}
+{"t":"2026-12-23T16:06:00.891Z","job":"http-078c316a","agent":"scout","step":"brief","message":"started, try 1"}
+{"t":"2026-12-23T16:06:14.295Z","job":"http-078c316a","agent":"scout","step":"brief","message":"done"}
+{"t":"2026-12-23T16:06:14.297Z","job":"http-078c316a","agent":"fixer","step":"fix","message":"started, try 1"}
+{"t":"2026-12-23T16:06:56.210Z","job":"http-078c316a","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:06:56.212Z","job":"http-078c316a","agent":"judge","step":"judge","message":"started, try 1"}
+{"t":"2026-12-23T16:07:11.785Z","job":"http-078c316a","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:07:11.787Z","job":"http-078c316a","agent":"reviewer","step":"review","message":"started, try 1"}
+{"t":"2026-12-23T16:07:43.196Z","job":"http-078c316a","agent":"reviewer","step":"review","message":"done"}
+{"t":"2026-12-23T16:07:43.198Z","job":"http-078c316a","agent":"clerk","step":"pr","message":"started, try 1"}
+{"t":"2026-12-23T16:07:49.639Z","job":"http-078c316a","agent":"clerk","step":"pr","message":"done"}
+{"t":"2026-12-23T16:07:49.642Z","job":"http-078c316a","agent":"gate","step":"gate","message":"started, try 1"}
+{"t":"2026-12-23T16:08:18.320Z","job":"http-078c316a","agent":"gate","step":"gate","message":"done"}
+{"t":"2026-12-23T16:08:18.326Z","job":"http-078c316a","agent":"engine","step":"ready","message":"PR ready"}
+{"t":"2026-12-23T16:08:18.354Z","job":"ws-cd0cc1cc","agent":"scout","step":"brief","message":"started, try 1"}
+{"t":"2026-12-23T16:08:32.607Z","job":"ws-cd0cc1cc","agent":"scout","step":"brief","message":"done"}
+{"t":"2026-12-23T16:08:32.610Z","job":"ws-cd0cc1cc","agent":"fixer","step":"fix","message":"started, try 1"}
+{"t":"2026-12-23T16:09:08.656Z","job":"ws-cd0cc1cc","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:09:08.659Z","job":"ws-cd0cc1cc","agent":"judge","step":"judge","message":"started, try 1"}
+{"t":"2026-12-23T16:09:16.657Z","job":"ws-cd0cc1cc","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:09:16.659Z","job":"ws-cd0cc1cc","agent":"reviewer","step":"review","message":"started, try 1"}
+{"t":"2026-12-23T16:09:36.160Z","job":"ws-cd0cc1cc","agent":"reviewer","step":"review","message":"done"}
+{"t":"2026-12-23T16:09:36.162Z","job":"ws-cd0cc1cc","agent":"clerk","step":"pr","message":"started, try 1"}
+{"t":"2026-12-23T16:09:41.876Z","job":"ws-cd0cc1cc","agent":"clerk","step":"pr","message":"done"}
+{"t":"2026-12-23T16:09:41.879Z","job":"ws-cd0cc1cc","agent":"gate","step":"gate","message":"started, try 1"}
+{"t":"2026-12-23T16:10:12.090Z","job":"ws-cd0cc1cc","agent":"gate","step":"gate","message":"done"}
+{"t":"2026-12-23T16:10:12.096Z","job":"ws-cd0cc1cc","agent":"engine","step":"ready","message":"PR ready"}
+{"t":"2026-12-23T16:10:12.132Z","job":"index-680d5b0d","agent":"scout","step":"brief","message":"started, try 1"}
+{"t":"2026-12-23T16:10:29.592Z","job":"index-680d5b0d","agent":"scout","step":"brief","message":"done"}
+{"t":"2026-12-23T16:10:29.593Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"started, try 1"}
+{"t":"2026-12-23T16:12:27.925Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:12:27.927Z","job":"index-680d5b0d","agent":"judge","step":"judge","message":"started, try 1"}
+{"t":"2026-12-23T16:12:37.150Z","job":"index-680d5b0d","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:12:37.153Z","job":"index-680d5b0d","agent":"reviewer","step":"review","message":"started, try 1"}
+{"t":"2026-12-23T16:12:51.515Z","job":"index-680d5b0d","agent":"engine","step":"retry","message":"review: Reviewer: `localeCompare` can return 0 for distinct IDs that are canonically equivalent (for example, composed and decomposed Unicode forms). Stable sorting then preserves input order, so swapping those IDs can produce different conversation IDs; the new ASCII-only test does not cover this case.\nGuard: `packages/protocol/src/index.ts:172` uses locale-dependent ordering, so clients with different locales or ICU settings can generate different IDs for the same non-ASCII user IDs, breaking canonical conversation lookup."}
+{"t":"2026-12-23T16:12:51.519Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"started, try 2"}
+{"t":"2026-12-23T16:13:29.732Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:13:29.734Z","job":"index-680d5b0d","agent":"judge","step":"judge","message":"started, try 2"}
+{"t":"2026-12-23T16:13:36.236Z","job":"index-680d5b0d","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:13:36.238Z","job":"index-680d5b0d","agent":"reviewer","step":"review","message":"started, try 2"}
+{"t":"2026-12-23T16:13:46.966Z","job":"index-680d5b0d","agent":"engine","step":"retry","message":"review: Reviewer: The requested change calls for locale-aware ordering, but the diff replaces default sorting with UTF-16 code-unit comparisons (`<`/`>`), which is still not locale-aware. The Unicode test checks only order independence, not the required ordering semantics.\nGuard: `packages/protocol/src/index.ts`: the comparator uses `<`/`>` and therefore preserves UTF-16 ordering rather than the requested locale-aware ordering, so the change does not fix the stated issue."}
+{"t":"2026-12-23T16:13:46.969Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"started, try 3"}
+{"t":"2026-12-23T16:14:13.890Z","job":"index-680d5b0d","agent":"engine","step":"resume","message":"from checkpoint, at fix"}
+{"t":"2026-12-23T16:14:13.901Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"started, try 3"}
+{"t":"2026-12-23T16:14:38.386Z","job":"index-680d5b0d","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:14:38.390Z","job":"index-680d5b0d","agent":"judge","step":"judge","message":"started, try 3"}
+{"t":"2026-12-23T16:14:45.100Z","job":"index-680d5b0d","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:14:45.102Z","job":"index-680d5b0d","agent":"reviewer","step":"review","message":"started, try 3"}
+{"t":"2026-12-23T16:15:01.675Z","job":"index-680d5b0d","agent":"reviewer","step":"review","message":"done"}
+{"t":"2026-12-23T16:15:01.678Z","job":"index-680d5b0d","agent":"clerk","step":"pr","message":"started, try 3"}
+{"t":"2026-12-23T16:15:07.184Z","job":"index-680d5b0d","agent":"clerk","step":"pr","message":"done"}
+{"t":"2026-12-23T16:15:07.188Z","job":"index-680d5b0d","agent":"gate","step":"gate","message":"started, try 3"}
+{"t":"2026-12-23T16:15:36.523Z","job":"index-680d5b0d","agent":"gate","step":"gate","message":"done"}
+{"t":"2026-12-23T16:15:36.528Z","job":"index-680d5b0d","agent":"engine","step":"ready","message":"PR ready"}
+{"t":"2026-12-23T16:16:09.192Z","job":null,"agent":"engine","step":"queue","message":"added 2 jobs"}
+{"t":"2026-12-23T16:16:09.195Z","job":"digest-d77eeaed","agent":"scout","step":"brief","message":"started, try 1"}
+{"t":"2026-12-23T16:16:23.346Z","job":"digest-d77eeaed","agent":"scout","step":"brief","message":"done"}
+{"t":"2026-12-23T16:16:23.349Z","job":"digest-d77eeaed","agent":"fixer","step":"fix","message":"started, try 1"}
+{"t":"2026-12-23T16:16:52.110Z","job":"digest-d77eeaed","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:16:52.113Z","job":"digest-d77eeaed","agent":"judge","step":"judge","message":"started, try 1"}
+{"t":"2026-12-23T16:16:59.748Z","job":"digest-d77eeaed","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:16:59.751Z","job":"digest-d77eeaed","agent":"reviewer","step":"review","message":"started, try 1"}
+{"t":"2026-12-23T16:17:13.852Z","job":"digest-d77eeaed","agent":"reviewer","step":"review","message":"done"}
+{"t":"2026-12-23T16:17:13.855Z","job":"digest-d77eeaed","agent":"clerk","step":"pr","message":"started, try 1"}
+{"t":"2026-12-23T16:17:19.493Z","job":"digest-d77eeaed","agent":"clerk","step":"pr","message":"done"}
+{"t":"2026-12-23T16:17:19.498Z","job":"digest-d77eeaed","agent":"gate","step":"gate","message":"started, try 1"}
+{"t":"2026-12-23T16:17:48.421Z","job":"digest-d77eeaed","agent":"gate","step":"gate","message":"done"}
+{"t":"2026-12-23T16:17:48.424Z","job":"digest-d77eeaed","agent":"engine","step":"ready","message":"PR ready"}
+{"t":"2026-12-23T16:17:48.460Z","job":"stats-ad381eb1","agent":"scout","step":"brief","message":"started, try 1"}
+{"t":"2026-12-23T16:18:06.832Z","job":"stats-ad381eb1","agent":"scout","step":"brief","message":"done"}
+{"t":"2026-12-23T16:18:06.835Z","job":"stats-ad381eb1","agent":"fixer","step":"fix","message":"started, try 1"}
+{"t":"2026-12-23T16:18:31.515Z","job":"stats-ad381eb1","agent":"fixer","step":"fix","message":"done"}
+{"t":"2026-12-23T16:18:31.517Z","job":"stats-ad381eb1","agent":"judge","step":"judge","message":"started, try 1"}
+{"t":"2026-12-23T16:18:39.019Z","job":"stats-ad381eb1","agent":"judge","step":"judge","message":"done"}
+{"t":"2026-12-23T16:18:39.022Z","job":"stats-ad381eb1","agent":"reviewer","step":"review","message":"started, try 1"}
+{"t":"2026-12-23T16:18:49.940Z","job":"stats-ad381eb1","agent":"reviewer","step":"review","message":"done"}
+{"t":"2026-12-23T16:18:49.943Z","job":"stats-ad381eb1","agent":"clerk","step":"pr","message":"started, try 1"}
+{"t":"2026-12-23T16:18:55.746Z","job":"stats-ad381eb1","agent":"clerk","step":"pr","message":"done"}
+{"t":"2026-12-23T16:18:55.748Z","job":"stats-ad381eb1","agent":"gate","step":"gate","message":"started, try 1"}
+{"t":"2026-12-23T16:19:22.137Z","job":"stats-ad381eb1","agent":"gate","step":"gate","message":"done"}
+{"t":"2026-12-23T16:19:22.140Z","job":"stats-ad381eb1","agent":"engine","step":"ready","message":"PR ready"}
+{"t":"2026-12-23T17:50:21.663Z","job":null,"agent":"engine","step":"ended","message":"end time reached"}
