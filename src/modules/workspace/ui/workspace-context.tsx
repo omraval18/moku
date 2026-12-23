@@ -3,7 +3,7 @@
 import { createContext, useContext, useState } from "react";
 import { useMediaQuery } from "@/shared/ui/use-media-query";
 
-export type WorkspaceDialog = "commands" | "add-project" | null;
+export type WorkspaceDialog = "commands" | "add-project" | "plans" | null;
 
 /** What the sidebar, the screens and the dialogs share. */
 export function useWorkspaceState() {

@@ -1,6 +1,12 @@
 "use client";
 
-import { FolderPlusIcon, PlusIcon, SearchIcon, ZapIcon } from "lucide-react";
+import {
+  FolderPlusIcon,
+  PlugIcon,
+  PlusIcon,
+  SearchIcon,
+  ZapIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
@@ -91,6 +97,12 @@ export function AppSidebar() {
             <SidebarMenuButton onClick={() => setDialog("add-project")}>
               <FolderPlusIcon />
               Add project
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton onClick={() => setDialog("plans")}>
+              <PlugIcon />
+              Plans
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

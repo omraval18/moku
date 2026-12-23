@@ -28,6 +28,7 @@ export function route<S extends Schemas>(
 ) {
   return async (request: Request, context: Context): Promise<Response> => {
     try {
+      if (request.method !== "GET") rejectOtherSites(request);
       const input = await parseInput(schemas, request, context);
       const result = await run(input);
       if (result instanceof Response) return result;
@@ -37,6 +38,18 @@ export function route<S extends Schemas>(
       return errorResponse(error);
     }
   };
+}
+
+/** There is no login, so a page on another site must not change anything. */
+function rejectOtherSites({ headers }: Request) {
+  const site = headers.get("sec-fetch-site");
+  const origin = headers.get("origin");
+  const isOwn = site
+    ? site === "same-origin" || site === "none"
+    : !origin || URL.parse(origin)?.host === headers.get("host");
+  if (!isOwn) {
+    throw new AppError("invalid_request", "Cross-origin requests are refused");
+  }
 }
 
 async function parseInput<S extends Schemas>(
