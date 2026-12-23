@@ -12,7 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed.ts",
     "test": "vitest run",
-    "night": "tsx --conditions=react-server src/modules/night/server/runner/main.ts"
+    "night": "tsx --conditions=react-server src/modules/night/server/main.ts"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.213",

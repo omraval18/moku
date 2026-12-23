@@ -41,7 +41,7 @@ export type TryContext = {
 export type TryResult =
   | { kind: "done" }
   | { kind: "halted" }
-  | { kind: "retry" | "stop"; reason: string };
+  | { kind: "retry" | "park" | "stop"; reason: string };
 
 /**
  * Runs one try of a job as an Omega workflow, from its checkpoint if it has one.
@@ -68,8 +68,8 @@ export async function runTry(
           reason: error instanceof Error ? error.message : String(error),
         }),
       );
+      if (outcome.changes) await store.updateJob(job.id, outcome.changes);
       if (outcome.kind === "done") {
-        if (outcome.changes) await store.updateJob(job.id, outcome.changes);
         await log.write(job.id, agents[name], name, "done");
         return;
       }

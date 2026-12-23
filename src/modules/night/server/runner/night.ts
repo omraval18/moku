@@ -64,7 +64,7 @@ export async function runNight(
           lastError: null,
         });
         await log.write(job.id, "engine", "ready", "PR ready");
-      } else if (current.try >= maxTries) {
+      } else if (result.kind === "park" || current.try >= maxTries) {
         job = await store.updateJob(job.id, {
           state: "needs_you",
           lastError: result.reason,

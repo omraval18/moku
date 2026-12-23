@@ -1,0 +1,20 @@
+# Install: sudo cp deploy/moku.service /etc/systemd/system/ && sudo systemctl enable --now moku
+# Settings and tokens: /etc/moku.env, owned by root with mode 600.
+[Unit]
+Description=Moku night engine
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=moku
+WorkingDirectory=/home/moku/moku
+EnvironmentFile=/etc/moku.env
+Environment=PATH=/home/moku/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/moku/moku/node_modules/.bin/tsx --conditions=react-server src/modules/night/server/main.ts
+# A crash or a kill continues from the last save point. Code 3 needs a person.
+Restart=on-failure
+RestartSec=5
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=multi-user.target

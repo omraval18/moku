@@ -48,7 +48,7 @@ export function fixerPrompt(input: {
 /** For a resumed session, which already holds the brief and the rules. */
 export function retryPrompt(lastError: string, testCommand: string) {
   return join(
-    `Your change was rejected. Fix it under the same rules and run \`${testCommand}\` before you finish.`,
+    `Your change was rejected, and everything you had not committed was undone. Read the file again, make the whole change under the same rules and run \`${testCommand}\` before you finish.`,
     rule,
     untrusted("Error", lastError),
   );

@@ -8,7 +8,7 @@ Moku fixes SonarQube issues on a GitHub repo during the night and leaves checked
 
 It is an entry for the [Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift/rules), which closes on December 23, 2026 at 11:59 PM IST. The agents must run on Omega (`@future-agi/omega-core` 1.9.0), code changes go through Tirion (`tirion` CLI), and the log must show 6 unattended hours. **The real run must start by 5:15 PM IST**, 5:30 at the latest. Small and working beats complete.
 
-Done: the inbox UI and the v1 API. Missing: the night engine, in `src/modules/night`.
+Done: the inbox UI, the v1 API, connected plans, and the night engine in `src/modules/night` (packages 1, 2, 3, 5 and 6, wired in `server/main.ts`). Missing: the night report (package 4).
 
 ## The night
 
@@ -23,7 +23,7 @@ Omega runs six steps per job. Three agents think, the rest is plain code. A mode
 | `pr` | Clerk (code) | Commit, push, draft PR | GitHub |
 | `gate` | Code | Quality gate on the exact commit, then comment and mark ready | GitHub |
 
-A failed judge, review or gate counts one try and goes back to `fix` with the reason. After 3 tries the job is `needs_you`.
+A failed judge, review or gate counts one try and goes back to `fix` with the reason. After 3 tries the job is `needs_you`. A change Scout rates high risk, or a gate that never answers, is `needs_you` at once.
 
 Rules:
 
