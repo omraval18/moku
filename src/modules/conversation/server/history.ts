@@ -1,4 +1,5 @@
 import "server-only";
+import { removeWorkspace } from "@/modules/code/server";
 import { replyKey } from "@/modules/notifications/contract";
 import { withdraw } from "@/modules/notifications/server";
 import { deleteTask, getTask, recordActivity } from "@/modules/tasks/server";
@@ -6,14 +7,18 @@ import { AppError, jsonFile } from "@/shared/server";
 import type { MokuMessage } from "../contract";
 import { forgetSummary } from "./context";
 import { toPreview } from "./preview";
-import { stopReply } from "./replies";
+import { isReplying, stopReply } from "./replies";
 
 const history = (taskId: string) =>
   jsonFile<MokuMessage[]>(["messages", taskId], []);
 
 export async function listMessages(taskId: string): Promise<MokuMessage[]> {
   await getTask(taskId);
-  return history(taskId).read();
+  const messages = await history(taskId).read();
+  // Whoever asks can join the running reply, which has more than its draft.
+  return isReplying(taskId)
+    ? messages.filter(({ metadata }) => !metadata?.isDraft)
+    : messages;
 }
 
 /** Deletes a task together with its messages. */
@@ -22,6 +27,7 @@ export async function deleteConversation(taskId: string): Promise<void> {
   await deleteTask(taskId);
   await Promise.all([history(taskId).remove(), forgetSummary(taskId)]);
   await withdraw(replyKey(taskId));
+  await removeWorkspace(taskId);
 }
 
 /**
@@ -48,13 +54,27 @@ export async function saveReply(
   reply: MokuMessage,
   unread: boolean,
 ) {
-  await history(taskId).update((current) => {
+  await putReply(taskId, questionId, reply);
+  await touchTask(taskId, reply, unread);
+}
+
+/** What there is of a reply, in case Moku itself stops before its end. */
+export const saveDraft = (
+  taskId: string,
+  questionId: string,
+  { metadata, ...reply }: MokuMessage,
+) =>
+  putReply(taskId, questionId, {
+    ...reply,
+    metadata: metadata && { ...metadata, isDraft: true },
+  });
+
+const putReply = (taskId: string, questionId: string, reply: MokuMessage) =>
+  history(taskId).update((current) => {
     const at = indexOfId(current, questionId) + 1;
     const superseded = current[at]?.role === "assistant" ? 1 : 0;
     return current.toSpliced(at, superseded, reply);
   });
-  await touchTask(taskId, reply, unread);
-}
 
 async function touchTask(
   taskId: string,

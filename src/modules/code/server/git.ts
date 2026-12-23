@@ -5,18 +5,25 @@ import { repoToken } from "@/modules/github/server";
 
 const exec = promisify(execFile);
 
+async function run(env: NodeJS.ProcessEnv, args: string[]) {
+  const { stdout } = await exec("git", args, {
+    env,
+    timeout: 5 * 60_000,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return stdout.trim();
+}
+
+/** For work on this machine, without any login. */
+export const git = (...args: string[]) => run(envWith(null), args);
+
 /** Reads a repo of GitHub with Moku's app, or as anyone when it is public. */
 export async function gitFor(repo: string) {
   const env = envWith(await repoToken(repo).catch(() => null));
-  const run = async (...args: string[]) => {
-    const { stdout } = await exec("git", args, {
-      env,
-      timeout: 5 * 60_000,
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    return stdout.trim();
+  return {
+    url: `https://github.com/${repo}.git`,
+    run: (...args: string[]) => run(env, args),
   };
-  return { url: `https://github.com/${repo}.git`, run };
 }
 
 /**
@@ -29,6 +36,10 @@ function envWith(token: string | null): NodeJS.ProcessEnv {
   const settings = [
     ["core.symlinks", "false"],
     ["core.hooksPath", "/dev/null"],
+    ["core.fsmonitor", "false"],
+    ["diff.ignoreSubmodules", "all"],
+    ["commit.gpgSign", "false"],
+    ["credential.helper", ""],
     ...(token
       ? [
           [

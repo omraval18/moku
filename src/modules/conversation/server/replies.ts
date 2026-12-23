@@ -62,6 +62,8 @@ export function joinReply(taskId: string): Response | undefined {
   return reply && follow(reply);
 }
 
+export const isReplying = (taskId: string) => replies.has(taskId);
+
 /** Stops the agents and waits until what they wrote is saved. */
 export async function stopReply(taskId: string): Promise<void> {
   const reply = replies.get(taskId);

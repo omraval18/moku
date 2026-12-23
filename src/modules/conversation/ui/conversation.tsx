@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ChangesBar } from "@/modules/code/ui";
 import { Notice } from "@/shared/ui/notice";
 import { useConversation, useSendMessage } from "../client";
 import { Composer } from "./composer";
@@ -47,7 +48,14 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
       >
         {(error || chat.isUnanswered) && (
           <ReplyError
-            error={error ?? new Error("Your message has no reply yet.")}
+            error={
+              error ??
+              new Error(
+                chat.isBroken
+                  ? "Moku restarted while the crew was at work. What they changed is kept."
+                  : "Your message has no reply yet.",
+              )
+            }
             onRetry={chat.retry}
           />
         )}
@@ -65,6 +73,7 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
     <>
       {body()}
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
+        <ChangesBar taskId={taskId} isBusy={chat.isBusy} />
         <QueuedMessages
           messages={chat.queued}
           isPaused={!chat.isBusy}

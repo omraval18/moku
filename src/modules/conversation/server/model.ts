@@ -5,6 +5,10 @@ import { AppError } from "@/shared/server";
 import type { ChatModel } from "../contract";
 import { type Desk, planModel } from "./plan-model";
 
+/** The plan that answers when an agent has no model of its own. */
+export const planOf = async (asked?: ChatModel) =>
+  asked?.provider ?? (await listModels())[0]?.provider;
+
 /** The asked model, or the first one, if a connected plan offers it. */
 export async function chatModel(
   asked?: ChatModel,

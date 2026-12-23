@@ -12,6 +12,8 @@ export const chooseOrganizationSchema = z.object({
 
 export type SonarOrganization = { key: string; name: string };
 export type SonarConnection = {
+  /** `included` comes with this Moku and is shared by everybody on it. */
+  source: "none" | "own" | "included";
   /** Where Moku creates its projects. Null when not connected. */
   organization: SonarOrganization | null;
   /** The ones it may choose from. */

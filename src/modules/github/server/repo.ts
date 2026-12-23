@@ -78,3 +78,28 @@ export async function createIssue(
   );
   return { number: issue.number, url: issue.html_url };
 }
+
+type NewPull = { head: string; base: string; title: string; body: string };
+
+/** Runs `push`, then opens a draft for the branch or finds the open one. */
+export async function openPull(
+  repo: string,
+  pull: NewPull,
+  push: () => Promise<void>,
+): Promise<Issue> {
+  const token = await repoToken(repo);
+  await push();
+  const [owner] = repo.split("/");
+  const query = new URLSearchParams({
+    head: `${owner}:${pull.head}`,
+    state: "open",
+  });
+  const path = `/repos/${repo}/pulls`;
+  type Raw = { number: number; html_url: string };
+  const [open] = await request<Raw[]>(`${path}?${query}`, { token });
+  const create = (draft: boolean) =>
+    request<Raw>(path, { token, json: { ...pull, draft } });
+  // Free private repos have no drafts.
+  const found = open ?? (await create(true).catch(() => create(false)));
+  return { number: found.number, url: found.html_url };
+}

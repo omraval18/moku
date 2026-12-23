@@ -38,7 +38,7 @@ export const starterAgents: Agent[] = [
     name: "Fixer",
     role: "implementer",
     description: "Writes the code change and its test.",
-    instructions: "Show the exact code you would change.",
+    instructions: "Make the change, then check that it works.",
     avatar: { shape: "fixer", mood: "wink", color: "#ff5a36" },
     skillIds: ["small-safe-fix"],
   },

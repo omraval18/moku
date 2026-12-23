@@ -25,9 +25,8 @@ export function MessageList({
   const { scrollerRef, contentRef, onScroll, isStuck, scrollToEnd } =
     useStickToBottom();
   const last = messages.at(-1);
-  const hasAnswer =
-    last?.role === "assistant" &&
-    last.parts.some(({ type }) => type === "text");
+  const isWriting =
+    last?.role === "assistant" && last.parts.at(-1)?.type === "text";
   const onSent = useEffectEvent(scrollToEnd);
 
   useEffect(() => {
@@ -55,7 +54,7 @@ export function MessageList({
               isStreaming={isBusy && index === messages.length - 1}
             />
           ))}
-          {(isWaiting || (isBusy && !hasAnswer)) && (
+          {(isWaiting || (isBusy && !isWriting)) && (
             <WorkingLine taskId={taskId} />
           )}
           {children}

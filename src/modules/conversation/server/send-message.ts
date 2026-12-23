@@ -1,20 +1,21 @@
 import "server-only";
 import { createUIMessageStream } from "ai";
 import { loadCrew } from "@/modules/agents/server";
-import { codeFor, codeState } from "@/modules/code/server";
 import { getProject } from "@/modules/projects/server";
 import { getTask } from "@/modules/tasks/server";
 import { AppError, newId } from "@/shared/server";
 import type { MokuMessage } from "../contract";
 import { contextFor } from "./context";
-import { modelFor, runTurn, speakerOf, tagOf } from "./crew-chat";
+import { runTurn, speakerOf, tagOf } from "./crew-chat";
 import { mentionedIn } from "./handoff";
-import { saveReply, saveUserMessage } from "./history";
+import { saveDraft, saveReply, saveUserMessage } from "./history";
 import type { SendMessage } from "./message-schema";
 import { tellSender } from "./news";
 import { textOf } from "./preview";
-import { factsPrompt } from "./prompt";
 import { startReply } from "./replies";
+import { modelFor } from "./say";
+import { finished, scribeFor } from "./scribe";
+import { workplaceFor } from "./workplace";
 
 /**
  * Stores the message and streams the crew's reply, which is written to its end
@@ -45,43 +46,42 @@ async function writeReply(
   const speakerModel = await modelFor(speaker, model);
   const history = await saveUserMessage(taskId, question);
   let failure: string | undefined;
+  let drafts: NodeJS.Timeout | undefined;
+  const messageId = newId();
 
   return createUIMessageStream<MokuMessage>({
     originalMessages: history,
     generateId: newId,
     execute: async ({ writer }) => {
       const messageMetadata = { ...createdNow(), agent: tagOf(speaker) };
-      writer.write({ type: "start", messageMetadata });
-      const [messages, code] = await Promise.all([
+      writer.write({ type: "start", messageId, messageMetadata });
+      const [messages, place] = await Promise.all([
         contextFor(taskId, history, speakerModel, signal),
-        codeFor(project),
+        workplaceFor(project, task, [main, ...subagents], model),
       ]);
-      const id = "answer";
-      let hasText = false;
+      const scribe = scribeFor(writer);
+      drafts = setInterval(() => {
+        const parts = scribe.news();
+        if (!parts) return;
+        const draft: MokuMessage = {
+          id: messageId,
+          role: "assistant",
+          metadata: messageMetadata,
+          parts,
+        };
+        saveDraft(taskId, incoming.id, finished(draft)).catch(console.error);
+      }, draftMs);
       await runTurn({
         main,
         subagents,
         mentioned,
+        place,
         messages,
         model,
         signal,
-        facts: factsPrompt(project, task, codeState(project)),
-        code: code?.folder,
-        onText(delta) {
-          if (!hasText) writer.write({ type: "text-start", id });
-          hasText = true;
-          writer.write({ type: "text-delta", id, delta });
-        },
-        onWorking: (data) =>
-          writer.write({ type: "data-working", data, transient: true }),
-        onReport: (reportId, data) =>
-          writer.write({
-            type: "data-report",
-            id: reportId,
-            data: { ...data },
-          }),
+        ...scribe,
       });
-      if (hasText) writer.write({ type: "text-end", id });
+      scribe.end();
       writer.write({ type: "finish" });
     },
     onError(error) {
@@ -93,24 +93,22 @@ async function writeReply(
       return failure;
     },
     onEnd: async ({ responseMessage }) => {
+      clearInterval(drafts);
       const reply = finished(responseMessage);
       // Whoever stopped the reply was looking at it, so it is not news.
       const isNews = !signal.aborted;
-      const hasText = Boolean(textOf(reply).trim());
-      if (hasText) await saveReply(taskId, incoming.id, reply, isNews);
-      if (!isNews || !(hasText || failure)) return;
+      const hasWork =
+        Boolean(textOf(reply).trim()) ||
+        reply.parts.some(({ type }) => type === "data-step");
+      if (hasWork) await saveReply(taskId, incoming.id, reply, isNews);
+      if (!isNews || !(hasWork || failure)) return;
       const agent = tagOf(speaker);
       await tellSender(userId, { task, project, agent, reply, failure });
     },
   });
 }
 
-const createdNow = () => ({ createdAt: new Date().toISOString() });
+/** A long run must not be lost when Moku restarts. */
+const draftMs = 5_000;
 
-/** A stopped reply is still marked as streaming. Once stored, it no longer is. */
-const finished = (reply: MokuMessage): MokuMessage => ({
-  ...reply,
-  parts: reply.parts.map((part) =>
-    part.type === "text" ? { ...part, state: "done" } : part,
-  ),
-});
+const createdNow = () => ({ createdAt: new Date().toISOString() });

@@ -23,6 +23,7 @@ export function SonarCard() {
   if (isPending) return <Skeleton className="h-28 rounded-3xl" />;
 
   const organization = data?.organization;
+  const isOwn = data?.source === "own";
   const problem = error?.message ?? change.error?.message;
   const disconnect = () =>
     change.mutate(
@@ -50,12 +51,14 @@ export function SonarCard() {
             aria-live="polite"
             className="text-body-2-regular text-text-secondary"
           >
-            {organization
-              ? `Connected to ${organization.name}`
-              : "Not connected"}
+            {isOwn
+              ? `Connected to ${organization?.name}`
+              : organization
+                ? "Included with this Moku"
+                : "Not connected"}
           </p>
         </div>
-        {organization ? (
+        {isOwn ? (
           <Button
             variant="outline"
             disabled={change.isPending}
@@ -64,14 +67,21 @@ export function SonarCard() {
             Disconnect
           </Button>
         ) : (
-          <Button onClick={() => setIsOpen(true)}>Connect</Button>
+          <Button
+            variant={organization ? "outline" : "default"}
+            onClick={() => setIsOpen(true)}
+          >
+            {organization ? "Use my own" : "Connect"}
+          </Button>
         )}
       </div>
       <p className="text-body-2-regular text-text-secondary">
         Finds the issues your agents fix. Moku creates a SonarQube project for
         each repo and scans it. You import nothing.
+        {data?.source === "included" &&
+          " Connect your own account to see the results on SonarQube and to use your own limits and rules."}
       </p>
-      {organization && data.organizations.length > 1 && (
+      {isOwn && organization && data.organizations.length > 1 && (
         <Select
           value={organization.key}
           items={data.organizations.map(({ key, name }) => ({

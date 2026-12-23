@@ -11,4 +11,4 @@ export const toPreview = (message: MokuMessage) =>
     .replace(/^#+\s|[*`]/gm, "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 160);
+    .slice(0, 160) || "Stopped before an answer";

@@ -36,8 +36,9 @@ export function ConnectDialog({
         <DialogHeader>
           <DialogTitle>Connect SonarQube Cloud</DialogTitle>
           <DialogDescription>
-            You do this once. Moku then sends each project's code to SonarQube
-            Cloud to find issues. Private repos stay private there.
+            You do this once, for everybody on this Moku. It then sends each
+            project's code to SonarQube Cloud to find issues. Private repos stay
+            private there.
           </DialogDescription>
         </DialogHeader>
         <ConnectForm onClose={onClose} />

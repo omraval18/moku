@@ -21,6 +21,10 @@ vi.mock("@/modules/accounts/server");
 vi.mock("@/modules/code/server", () => ({
   codeFor: async () => undefined,
   codeState: () => ({ state: "loading" }),
+  workspaceFolder: async () => null,
+  openWorkspace: async () => null,
+  changesOf: async () => ({ files: [], pull: null }),
+  removeWorkspace: async () => {},
 }));
 
 type DoStream = MockLanguageModelV4["doStream"];
@@ -85,6 +89,48 @@ test("streams a reply, stores both messages and updates the task", async () => {
     unread: true,
   });
   expect(JSON.stringify(model.doStreamCalls[0].prompt)).toContain("org/app");
+});
+
+test("keeps the steps between the texts they happened between", async () => {
+  const model = answerWith([]);
+  const say = (id: string, delta: string): Chunk[] => [
+    { type: "text-start", id },
+    { type: "text-delta", id, delta },
+    { type: "text-end", id },
+  ];
+  const call = { toolCallId: "c1", toolName: "shell", dynamic: true };
+  const chunks: Chunk[] = [
+    { type: "stream-start", warnings: [] },
+    ...say("a", "I run it."),
+    {
+      ...call,
+      type: "tool-call",
+      input: '{"command":"npm test"}',
+      providerExecuted: true,
+    },
+    {
+      ...call,
+      type: "tool-result",
+      result: { status: "done", content: { stdout: "2 passed" } },
+    },
+    ...say("b", "It passes."),
+    {
+      type: "finish",
+      finishReason: { unified: "stop", raw: undefined },
+      usage,
+    },
+  ];
+  model.doStream = async () => ({ stream: simulateReadableStream({ chunks }) });
+  await (await ask("q1")).text();
+  const [, reply] = await listMessages(taskId);
+  expect(reply.parts).toMatchObject([
+    { type: "text", text: "I run it." },
+    {
+      type: "data-step",
+      data: { title: "npm test", state: "done", output: "2 passed" },
+    },
+    { type: "text", text: "It passes." },
+  ]);
 });
 
 test("a retry replaces the reply and never repeats the question", async () => {

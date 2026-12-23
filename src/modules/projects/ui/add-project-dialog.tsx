@@ -13,12 +13,14 @@ import {
 } from "@/components/ui/dialog";
 import {
   Field,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RepoField } from "@/modules/github/ui";
+import { useSonar } from "@/modules/sonar/client";
 import { useCreateProject, useProjects } from "../client";
 import { createProjectSchema, type Project, projectColors } from "../contract";
 import { ColorPicker } from "./color-picker";
@@ -64,6 +66,7 @@ function AddProjectForm({
         projects.every((project) => colorOf(project.avatar) !== color),
       ) ?? projectColors[0],
   );
+  const { data: sonar } = useSonar();
   const create = useCreateProject();
   const input = createProjectSchema.safeParse({ name, repo, avatar });
   const repoCheck = createProjectSchema.shape.repo.safeParse(repo);
@@ -99,6 +102,11 @@ function AddProjectForm({
           />
         </Field>
         <ColorPicker name={name} value={avatar} onChange={setAvatar} />
+        {sonar?.organization && (
+          <FieldDescription>
+            Moku sends the code to SonarQube Cloud to find its issues.
+          </FieldDescription>
+        )}
         {create.error && <FieldError>{create.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>

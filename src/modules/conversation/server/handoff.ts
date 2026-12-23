@@ -12,6 +12,13 @@ const schema = z.object({
 const isNamed = (agent: CrewMember, name: string) =>
   agent.name.toLowerCase() === name.trim().replace(/^@/, "").toLowerCase();
 
+/** Where a handoff starts in a text that is still being written, or may start. */
+export function handoffStart(text: string) {
+  const start = text.search(/(`{3}\w*\s*)?\{\s*"handoffs"/);
+  const maybe = start < 0 ? text.search(/[`{][`\w\s{"]{0,20}$/) : start;
+  return maybe < 0 ? text.length : maybe;
+}
+
 /** Reads the main agent's JSON. Unknown agents and repeats are dropped. */
 export function parseHandoffs(text: string, helpers: CrewMember[]): Handoff[] {
   let json: unknown;

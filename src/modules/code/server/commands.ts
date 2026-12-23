@@ -12,10 +12,19 @@ const installs: [lockfile: string, Command][] = [
   ["package-lock.json", ["npm", "ci"]],
 ];
 
+/** How the repo gets its packages, or nothing when it has none. */
+export function installCommand(folder: string): Command | null {
+  const has = (file: string) => existsSync(join(folder, file));
+  if (!has("package.json")) return null;
+  const known = installs.find(([file]) => has(file))?.[1];
+  return known ?? ["npm", "install", "--no-package-lock"];
+}
+
 /** Install, type check, test and build, as the repo's `package.json` has them. */
 export async function detectCommands(worktree: string): Promise<Command[]> {
   const has = (file: string) => existsSync(join(worktree, file));
-  if (!has("package.json")) {
+  const install = installCommand(worktree);
+  if (!install) {
     throw new Error("No package.json, so there is nothing to test with.");
   }
   const { scripts = {} } = JSON.parse(
@@ -23,11 +32,6 @@ export async function detectCommands(worktree: string): Promise<Command[]> {
   );
   if (!scripts.test) throw new Error("package.json has no test script.");
 
-  const install: Command = installs.find(([file]) => has(file))?.[1] ?? [
-    "npm",
-    "install",
-    "--no-package-lock",
-  ];
   const [pm] = install;
   const script = (name: string): Command => [pm, "run", name];
 

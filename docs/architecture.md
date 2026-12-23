@@ -37,6 +37,8 @@ src/
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
 | GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream (`model` in the body, from `/models`) |
 | GET, DELETE | `/api/v1/tasks/:taskId/reply` | the running reply from its start or 204, 204 stops it |
+| GET | `/api/v1/tasks/:taskId/changes` | `Changes`: what the agents changed in it, as diffs |
+| POST | `/api/v1/tasks/:taskId/pull` | `Changes` after the branch is on GitHub with a draft pull request |
 | GET | `/api/v1/accounts` | `Account[]` |
 | POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (`chatgpt` or `cursor`), 204 cancels |
 | DELETE | `/api/v1/accounts/:provider` | 204, signs out |
@@ -61,11 +63,27 @@ A breaking change goes to `/api/v2`. Version 1 keeps its shape.
 
 ## Crew
 
-A project has one main agent and the subagents it may use. In a conversation the main agent answers, or replies with a JSON handoff. Moku then runs those subagents side by side and gives their reports back to it. `@Name` asks one agent directly. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
+A project has one main agent and the subagents it may use. In a conversation the main agent answers, or replies with a JSON handoff. Moku then runs those that change code one after another, the others side by side after them, and gives their reports back to it. `@Name` asks one agent directly. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
 
 ## Project code
 
-Moku keeps a read-only copy of the newest commit of each project in `~/.moku/code`, or in `MOKU_WORK_DIR`. It is made when a project is added and checked again, at most once a minute, before a reply. The folder is outside Moku's own on purpose: an agent that works in it cannot reach `.env.local` or `.data`. Links, agent settings and hooks in the repo are left out. Agents may read and search there, and nothing else. A project without a copy says why in Project setup, and agents say the same.
+Moku keeps a read-only copy of the newest commit of each project in `~/.moku/code`, or in `MOKU_WORK_DIR`. It is made when a project is added and checked again, at most once a minute, before a reply. The folder is outside Moku's own on purpose: an agent that works in it cannot reach `.env.local` or `.data`. Links, agent settings and hooks in the repo are left out. No agent writes there. A project without a copy says why in Project setup, and agents say the same.
+
+## Workspaces
+
+In a conversation an implementer reads, edits and runs commands. A crew without one lets every agent do so. The first time such an agent works, the conversation gets its own copy of the project in `~/.moku/chats/<taskId>`, a git worktree on a branch `moku/…`. The others then read that copy too.
+
+- Commands run in Tirion's sandbox (`--shell-sandbox required`). They read the project, system files and the folders of node, write only the project and have no network. The read limits are in `.data/tirion/config/user-settings.toml`, which Moku writes, because a repo may only make them stricter. What the sandbox refuses is a step marked "Not allowed", and the agent goes on (`refuseRequests`).
+- Git does not work there. Moku runs git itself, with the git data outside the folder and named in each command, commits after every reply, and leaves out settings that could start programs (`agentSettings`).
+- Moku installs the packages, once per copy and without the repo's scripts. Repos that use Yarn get none.
+- "Open pull request" pushes the branch and opens a draft. Nothing is pushed before that, never to the default branch, and Moku never merges.
+- The copy is deleted with its conversation.
+
+A run may take two hours and 400 model requests, or 20 minutes and 80 for an agent that only reads (`limits` in `conversation/server/agent-run.ts`).
+
+## Steps
+
+`agent-events.ts` reads the program's output, `steps.ts` turns each tool call into a `Step`, and the reply keeps it as a `data-step` part between the texts. Output and diffs are cut to a few thousand characters, so the history stays small. A subagent's steps name its report. Models do not get old steps again: they read the files, and the facts list what has changed.
 
 ## Skills
 
@@ -75,7 +93,7 @@ Skills from skills.sh are copies, text files only. Moku drops their scripts, hoo
 
 ## Replies
 
-A reply runs on the server, one per task, and is saved when it ends, even with no page open. A page that comes back joins it. Only `DELETE …/reply` stops it. It lives in memory, so a server restart ends it. Messages sent meanwhile wait in the browser tab. Moku sends the conversation to the model itself: past 60,000 characters it summarises the older part once and keeps that in `.data/summaries`.
+A reply runs on the server, one per task, and is saved when it ends, even with no page open. A page that comes back joins it. Only `DELETE …/reply` stops it. A draft is saved every five seconds. A server restart ends the agents, but the draft and the changed files stay. Messages sent meanwhile wait in the browser tab. Moku sends the conversation to the model itself: past 60,000 characters it summarises the older part once and keeps that in `.data/summaries`.
 
 ## Notifications
 
@@ -91,7 +109,7 @@ Each Moku registers its own GitHub app through GitHub's manifest flow, and the u
 
 ## SonarQube
 
-The user pastes one SonarQube Cloud token in Settings. It is kept in `.data/sonar.json` and only goes to SonarQube and its scanner. Moku finds the organization, creates a project per repo and scans the code itself with `@sonar/scan`, which brings its own Java. SonarQube gets no access to GitHub. A project is private there unless GitHub shows the repo to everyone.
+`MOKU_SONAR_TOKEN` gives everyone on this Moku a SonarQube Cloud account to scan with. A token pasted in Settings wins over it and is kept in `.data/sonar.json`. Both are for the whole Moku, not for one person. A token only goes to SonarQube and its scanner. Moku finds the organization, creates a project per repo and scans the code itself with `@sonar/scan`, which brings its own Java. SonarQube gets no access to GitHub. A project is private there unless GitHub shows the repo to everyone.
 
 A new commit of a project is scanned once, one project at a time. At night Moku scans `main` when it has changed and each pull request before it is marked ready, so the quality gate does not depend on a SonarQube import. The scanner works in a throwaway copy without the repo's `sonar-project.properties`, because those settings can start programs or send the token elsewhere.
 

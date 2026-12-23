@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { connectSonar, ensureProject, storedSonar } from ".";
+import { connectSonar, ensureProject, getSonar, storedSonar } from ".";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,6 +45,20 @@ test("stores nothing when SonarQube refuses the token", async () => {
     "does not know this token",
   );
   expect(await storedSonar()).toBeNull();
+});
+
+test("uses the token of whoever runs Moku, without saying whose it is", async () => {
+  vi.stubEnv("MOKU_SONAR_TOKEN", connection.token);
+  sonar({
+    "/api/organizations/search": {
+      organizations: [organization("host", true)],
+    },
+  });
+  expect((await storedSonar())?.token).toBe(connection.token);
+  const seen = await getSonar();
+  expect(seen).toMatchObject({ source: "included", organizations: [] });
+  expect(JSON.stringify(seen)).not.toContain(connection.token);
+  vi.unstubAllEnvs();
 });
 
 test("creates a private project unless the repo is known to be public", async () => {

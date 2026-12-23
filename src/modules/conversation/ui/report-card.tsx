@@ -7,6 +7,7 @@ import {
 import { AgentAvatar } from "@/modules/agents/ui";
 import type { Report } from "../contract";
 import { Markdown } from "./markdown";
+import { type StepItem, StepList } from "./step-list";
 
 const states: Record<Report["state"], string> = {
   working: "Working…",
@@ -17,9 +18,12 @@ const states: Record<Report["state"], string> = {
 /** What the main agent asked a subagent for, and what came back. */
 export function ReportCard({
   report: { agent, task, state, text },
+  items,
   isLive,
 }: {
   report: Report;
+  /** What it did for that. */
+  items: StepItem[];
   isLive: boolean;
 }) {
   const isWorking = state === "working" && isLive;
@@ -45,8 +49,18 @@ export function ReportCard({
         </span>
         <ChevronDownIcon className="size-4 shrink-0 text-text-secondary transition-transform duration-150 group-data-panel-open:rotate-180 motion-reduce:transition-none" />
       </CollapsibleTrigger>
+      {isWorking && items.length > 0 && (
+        <div className="px-3 pb-2.5">
+          <StepList items={items} isLive />
+        </div>
+      )}
       <CollapsibleContent className="border-separator-border border-t p-3 text-body-regular">
         <p className="mb-3 text-body-2-regular text-text-secondary">{task}</p>
+        {!isWorking && items.length > 0 && (
+          <div className="mb-3">
+            <StepList items={items} isLive={false} />
+          </div>
+        )}
         {text && <Markdown>{text}</Markdown>}
       </CollapsibleContent>
     </Collapsible>

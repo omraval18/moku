@@ -23,12 +23,51 @@ const organizationsPage = z.object({
   ),
 });
 
-export const storedSonar = () => file().read();
+/** The user's own account, or the one that whoever runs Moku provides. */
+export const storedSonar = async () =>
+  (await file().read()) ?? (await includedSonar());
 
 export async function getSonar(): Promise<SonarConnection> {
-  const { organization = null, organizations = [] } =
-    (await storedSonar()) ?? {};
-  return { organization, organizations };
+  const own = await file().read();
+  const { organization } = own ?? (await includedSonar()) ?? {};
+  if (!organization) {
+    return { source: "none", organization: null, organizations: [] };
+  }
+  if (own)
+    return { source: "own", organization, organizations: own.organizations };
+  return { source: "included", organization, organizations: [] };
+}
+
+const hostHint =
+  "The SonarQube account of this Moku does not work. Whoever runs Moku can check MOKU_SONAR_TOKEN.";
+
+let included: Promise<StoredSonar> | undefined;
+
+/** Found once, because every scan and screen asks for it. */
+async function includedSonar(): Promise<StoredSonar | null> {
+  const token = process.env.MOKU_SONAR_TOKEN?.trim();
+  if (!token) return null;
+  included ??= lookUp(token, process.env.MOKU_SONAR_ORGANIZATION?.trim());
+  try {
+    return await included;
+  } catch (error) {
+    included = undefined;
+    if (!(error instanceof AppError) || error.code !== "invalid_request") {
+      throw error;
+    }
+    throw new AppError("conflict", hostHint);
+  }
+}
+
+async function lookUp(token: string, wanted?: string): Promise<StoredSonar> {
+  const organizations = await organizationsOf(token);
+  const organization = wanted
+    ? organizations.find(({ key }) => key === wanted)
+    : organizations[0];
+  if (!organization) {
+    throw new AppError("conflict", hostHint);
+  }
+  return { token, organization, organizations };
 }
 
 /** The token is all Moku asks for. It finds the organization by itself. */

@@ -73,7 +73,7 @@ Optional, for testing other models in conversations: `apt install bubblewrap`, i
 
 ## 4. Run a night
 
-Connect GitHub and SonarQube Cloud in Settings, then add your project and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`. Copy the `DATABASE_URL` line from `.env.local` into it as well, or the app cannot tell you when a pull request is ready:
+Connect GitHub and SonarQube Cloud in Settings, or set `MOKU_SONAR_TOKEN` in both `.env.local` and `/etc/moku.env` to scan everything with your account. Then add your project and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`. Copy the `DATABASE_URL` line from `.env.local` into it as well, or the app cannot tell you when a pull request is ready:
 
 ```bash
 cp /home/moku/moku/deploy/moku.service /etc/systemd/system/

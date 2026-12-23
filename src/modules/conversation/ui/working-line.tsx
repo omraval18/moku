@@ -1,16 +1,21 @@
-import { useWorkingAgent } from "@/modules/agents/client";
+import { useThought, useWorkingAgent } from "@/modules/agents/client";
 import { AgentAvatar } from "@/modules/agents/ui";
 
-/** Shown while an answer is on its way but has no text yet. */
+/** Who is at work and on what, until the answer itself is being written. */
 export function WorkingLine({ taskId }: { taskId: string }) {
   const agent = useWorkingAgent(taskId);
+  const thought = useThought(taskId);
   return (
-    <p className="flex items-center gap-2 self-start text-body-medium">
+    <p className="flex max-w-full items-center gap-2 self-start text-body-medium">
       {agent && (
-        <AgentAvatar avatar={agent.avatar} isWorking className="size-6" />
+        <AgentAvatar
+          avatar={agent.avatar}
+          isWorking
+          className="size-6 shrink-0"
+        />
       )}
-      <span className="agent-progress-loading-text">
-        {agent ? `${agent.name} is thinking…` : "Thinking…"}
+      <span className="agent-progress-loading-text truncate">
+        {thought ?? (agent ? `${agent.name} is thinking…` : "Thinking…")}
       </span>
     </p>
   );

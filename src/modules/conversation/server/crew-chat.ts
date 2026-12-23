@@ -1,28 +1,11 @@
 import "server-only";
-import { type ModelMessage, smoothStream, streamText } from "ai";
-import { nightProvider } from "@/modules/accounts/contract";
 import type { AgentTag } from "@/modules/agents/contract";
 import type { CrewMember } from "@/modules/agents/server";
-import type { ChatModel, Report } from "../contract";
-import { type Handoff, parseHandoffs } from "./handoff";
-import { chatModel } from "./model";
+import type { Report } from "../contract";
+import { act, type Turn } from "./act";
+import { type Handoff, handoffStart, parseHandoffs } from "./handoff";
 import { handoffRules, reportsPrompt, subagentPrompt } from "./prompt";
-
-type Turn = {
-  main: CrewMember;
-  subagents: CrewMember[];
-  /** Agents the user named with `@`. */
-  mentioned: CrewMember[];
-  facts: string;
-  /** The folder with the project's code. */
-  code?: string;
-  messages: ModelMessage[];
-  model?: ChatModel;
-  signal: AbortSignal;
-  onText: (delta: string) => void;
-  onWorking: (agent: AgentTag) => void;
-  onReport: (id: string, report: Report) => void;
-};
+import type { Said } from "./say";
 
 export const tagOf = ({ id, name, avatar }: AgentTag): AgentTag => ({
   id,
@@ -36,113 +19,117 @@ export const speakerOf = (main: CrewMember, mentioned: CrewMember[]) =>
 
 /** Answers with the speaker, who may first hand work to the subagents. */
 export async function runTurn(turn: Turn) {
-  const { main, subagents, mentioned, facts, messages } = turn;
+  const { main, subagents, mentioned, messages } = turn;
   const speaker = speakerOf(main, mentioned);
-  turn.onWorking(tagOf(speaker));
-  const persona = `${speaker.persona}\n\n${facts}`;
+  turn.onWorking({ agent: tagOf(speaker) });
 
   const question = messages.at(-1);
   let handoffs: Handoff[] = mentioned.map((agent) => ({
     agent,
-    task: "Answer the developer's last message from your point of view.",
+    task: "Do your part of what the developer's last message asks.",
   }));
   if (mentioned.length < 2) {
     const helpers = speaker === main ? subagents : [];
-    const instructions = helpers.length
-      ? `${persona}\n\n${handoffRules(helpers)}`
-      : persona;
-    const reply = say(turn, speaker, instructions, messages);
-    handoffs = await answerOrHandoffs(reply, helpers, turn.onText);
+    const rules = helpers.length ? handoffRules(helpers) : "";
+    const reply = act(turn, speaker, messages, rules);
+    handoffs = await answerOrHandoffs(turn, speaker, reply, helpers);
   }
   if (!handoffs.length || !question || turn.signal.aborted) return;
 
-  const reports = await Promise.all(
-    handoffs.map((handoff, index) => work(turn, handoff, String(index))),
-  );
+  const reports = await workAll(turn, handoffs);
   if (turn.signal.aborted) return;
-  turn.onWorking(tagOf(main));
-  const summary = [...messages, reportsPrompt(reports)];
-  const mainPersona = `${main.persona}\n\n${facts}`;
-  for await (const delta of say(turn, main, mainPersona, summary)) {
-    turn.onText(delta);
-  }
+  turn.onWorking({ agent: tagOf(main) });
+  // It only sums up here, so a main agent that writes must not start again.
+  const reply = act(
+    turn,
+    main,
+    [...messages, reportsPrompt(reports)],
+    "",
+    true,
+  );
+  await answerOrHandoffs(turn, main, reply, []);
 }
 
-/** Passes an answer through, or holds back a JSON handoff and returns it. */
+/** Passes an answer through, but holds back a JSON handoff and returns it. */
 async function answerOrHandoffs(
-  reply: AsyncIterable<string>,
+  { onText, onStep, onWorking }: Turn,
+  speaker: CrewMember,
+  reply: AsyncIterable<Said>,
   helpers: CrewMember[],
-  onText: (delta: string) => void,
 ): Promise<Handoff[]> {
   let held = "";
-  let isAnswer = !helpers.length;
-  for await (const delta of reply) {
-    if (isAnswer) {
-      onText(delta);
-      continue;
-    }
-    held += delta;
-    const start = held.trimStart();
-    if (start && !/^(\{|`{1,3}(j|$))/.test(start)) {
-      isAnswer = true;
-      onText(held);
+  const release = () => {
+    if (held) onText(held);
+    held = "";
+  };
+  for await (const said of reply) {
+    if (said.type === "thought") {
+      onWorking({ agent: tagOf(speaker), thought: said.heading });
+    } else if (said.type === "step") {
+      release();
+      onStep(said.id, said.step);
+    } else {
+      held += said.delta;
+      const cut = helpers.length ? handoffStart(held) : held.length;
+      if (cut) onText(held.slice(0, cut));
+      held = held.slice(cut);
     }
   }
-  if (isAnswer) return [];
   const handoffs = parseHandoffs(held, helpers);
-  if (!handoffs.length && held) onText(held);
+  if (!handoffs.length) release();
   return handoffs;
 }
 
+/** Writers go first and one by one, so the others look at finished work. */
+async function workAll(turn: Turn, handoffs: Handoff[]): Promise<Report[]> {
+  const jobs = handoffs.map((handoff, index) => {
+    const id = String(index);
+    const report: Report = {
+      agent: tagOf(handoff.agent),
+      task: handoff.task,
+      state: "working",
+      text: "",
+    };
+    turn.onReport(id, report);
+    return { id, report, ...handoff };
+  });
+  type Job = (typeof jobs)[number];
+  const isWriter = ({ agent }: Job) => turn.place.canWrite(agent);
+  for (const job of jobs.filter(isWriter)) {
+    if (!turn.signal.aborted) await work(turn, job);
+  }
+  await Promise.all(
+    jobs.filter((job) => !isWriter(job)).map((job) => work(turn, job)),
+  );
+  return jobs.map(({ report }) => report);
+}
+
 /** One subagent's failure must not lose the others' work. */
-async function work(turn: Turn, { agent, task }: Handoff, id: string) {
-  const report: Report = {
-    agent: tagOf(agent),
-    task,
-    state: "working",
-    text: "",
-  };
-  turn.onReport(id, report);
+async function work(
+  turn: Turn,
+  { id, agent, task, report }: Handoff & { id: string; report: Report },
+) {
+  const messages = [...turn.messages, subagentPrompt(task)];
+  turn.onWorking({ agent: tagOf(agent) });
+  /** Remarks between steps are not the report, unless nothing else comes. */
+  let remark = "";
   try {
-    const instructions = `${agent.persona}\n\n${turn.facts}`;
-    const messages = [...turn.messages, subagentPrompt(task)];
-    for await (const delta of say(turn, agent, instructions, messages)) {
-      report.text += delta;
+    for await (const said of act(turn, agent, messages)) {
+      if (said.type === "text") report.text += said.delta;
+      if (said.type === "thought") {
+        turn.onWorking({ agent: tagOf(agent), thought: said.heading });
+      }
+      if (said.type === "step") {
+        remark = report.text.trim() || remark;
+        report.text = "";
+        turn.onStep(`${id}-${said.id}`, { ...said.step, reportId: id });
+      }
     }
+    report.text = report.text.trim() || remark;
     report.state = report.text ? "done" : "failed";
   } catch (error) {
-    console.error(error);
+    if (!turn.signal.aborted) console.error(error);
     report.state = "failed";
   }
   turn.onReport(id, report);
-  return report;
-}
-
-/** The agent's own model wins over the one picked in the chat. */
-export const modelFor = (agent: CrewMember, model?: ChatModel, code?: string) =>
-  chatModel(
-    agent.model ? { provider: nightProvider, id: agent.model } : model,
-    { packs: agent.packs, code },
-  );
-
-async function* say(
-  { model, signal, code }: Turn,
-  agent: CrewMember,
-  instructions: string,
-  messages: ModelMessage[],
-) {
-  const { stream } = streamText({
-    model: await modelFor(agent, model, code),
-    instructions,
-    messages,
-    abortSignal: signal,
-    // ChatGPT sends its text in bursts. This spreads the words out.
-    experimental_transform: smoothStream(),
-    // Thrown below instead, where the caller can handle it.
-    onError: () => {},
-  });
-  for await (const part of stream) {
-    if (part.type === "text-delta") yield part.text;
-    if (part.type === "error") throw part.error;
-  }
 }

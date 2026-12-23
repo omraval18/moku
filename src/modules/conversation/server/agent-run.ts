@@ -5,6 +5,7 @@ import {
   grokEnv,
   grokHome,
   grokSandbox,
+  refuseRequests,
   tirionEnv,
 } from "@/modules/accounts/server";
 import { type SkillPack, skillsFolder } from "@/modules/agents/server";
@@ -17,6 +18,8 @@ type Order = {
   packs: SkillPack[];
   /** Whether it stands in a project's code. */
   hasCode: boolean;
+  /** Whether it may change that code and run commands. */
+  canWrite: boolean;
 };
 type Run = {
   command: string;
@@ -24,50 +27,58 @@ type Run = {
   env: NodeJS.ProcessEnv;
   instructions: string;
 };
-export type RunEvent =
-  | { type: "text"; text: string }
-  | { type: "usage"; input: number; output: number };
 
-const seconds = 300;
-const maxSteps = 40;
+/** A big change with its tests can take a long time. An answer should not. */
+const limits = {
+  write: { seconds: 2 * 60 * 60, requests: 400 },
+  read: { seconds: 20 * 60, requests: 80 },
+};
 
 export const files = (folder: string) => ({
   instructions: path.join(folder, "instructions.txt"),
   prompt: path.join(folder, "prompt.txt"),
 });
 
-/** An agent may look at files. It never writes, runs a command or goes online. */
+const readingTools = ["read_slice", "grep", "glob", "list_dir", "tree_view"];
+
+/** A writer has Tirion's own tools, in a sandbox that ends at the project. */
 function tirion(order: Order): Run {
-  const reading = ["read_slice", "grep", "glob", "list_dir", "tree_view"];
+  const { seconds, requests } = order.canWrite ? limits.write : limits.read;
   const tools = [
-    ...(order.hasCode ? reading : []),
+    ...(order.hasCode ? readingTools : []),
     ...(order.packs.length ? ["load_skill", "read_slice"] : []),
   ];
+  const onlyReading = tools.length
+    ? [...new Set(tools)].flatMap((name) => ["--allow-tool", name])
+    : ["--deny-tool", "*"];
   const args = [
     "--in-process",
     "--ephemeral",
-    ...["--mode", "ask"],
+    ...["--mode", "build"],
     ...["--build-provider-profile", "chatgpt"],
     ...["--build-base-model", order.model],
     ...["--access", "workspace"],
-    // A file outside the project would need a yes that nobody can give.
+    ...["--shell-sandbox", "required"],
     ...["--prompt-permission-mode", "fail-on-ask"],
+    ...refuseRequests,
     "--allow-network=deny",
     "--no-subagents",
     "--no-memory-auto-save",
-    ...["--max-model-requests", String(maxSteps)],
+    ...["--max-model-requests", String(requests)],
     ...["--timeout", String(seconds)],
-    ...["--instructions-file", files(order.folder).instructions],
+    // Keeps what Tirion itself tells a coding agent about its tools.
+    ...(order.canWrite
+      ? ["--extra-instructions", order.instructions]
+      : ["--instructions-file", files(order.folder).instructions]),
     ...["--format", "jsonl"],
     ...["--prompt", `@${files(order.folder).prompt}`],
-    ...(tools.length
-      ? [...new Set(tools)].flatMap((name) => ["--allow-tool", name])
-      : ["--deny-tool", "*"]),
+    ...(order.canWrite ? [] : onlyReading),
   ];
   const { instructions } = order;
   return { command: "tirion", args, env: tirionEnv(), instructions };
 }
 
+/** For testing, so it only ever reads. */
 function grok(order: Order): Run {
   const canRead = order.hasCode || order.packs.length > 0;
   const args = [
@@ -86,7 +97,7 @@ function grok(order: Order): Run {
     "--no-subagents",
     "--no-memory",
     "--no-auto-update",
-    ...["--max-turns", String(maxSteps)],
+    ...["--max-turns", String(limits.read.requests)],
   ];
   const skills = order.packs.map(
     ({ folder, description }) =>
@@ -100,22 +111,3 @@ function grok(order: Order): Run {
 
 export const runFor = (provider: Provider, order: Order) =>
   provider === "cursor" ? grok(order) : tirion(order);
-
-/** One line of either program's output, when it matters here. */
-export function readEvent(line: string): RunEvent | undefined {
-  const event = JSON.parse(line);
-  switch (event.type) {
-    case "text":
-    case "text_delta":
-      return { type: "text", text: event.data };
-    case "completed":
-    case "end": {
-      const usage = event.type === "end" ? event.usage : event.data?.cost;
-      if (!usage) return;
-      const { input_tokens: input = 0, output_tokens: output = 0 } = usage;
-      return { type: "usage", input, output };
-    }
-    case "error":
-      throw new Error(event.message ?? "The agent program failed");
-  }
-}

@@ -1,14 +1,9 @@
 import "server-only";
-import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { createInterface } from "node:readline";
 import type { LanguageModel } from "ai";
-import { addPacks, type SkillPack } from "@/modules/agents/server";
+import type { SkillPack } from "@/modules/agents/server";
 import type { ChatModel } from "../contract";
-import { files, readEvent, runFor } from "./agent-run";
-import { toPrompt } from "./transcript";
+import type { AgentEvent } from "./agent-events";
+import { runAgent } from "./run-agent";
 
 type Model = Extract<LanguageModel, { specificationVersion: "v4" }>;
 type CallOptions = Parameters<Model["doStream"]>[0];
@@ -20,11 +15,13 @@ export type Desk = {
   packs: SkillPack[];
   /** The folder with the project's code, when Moku has it. */
   code?: string;
+  /** Whether it may change that code and run commands there. */
+  canWrite?: boolean;
 };
 
 /**
- * An AI SDK model that answers on the user's own plan, through that plan's
- * agent program. It can read what is on its desk and nothing else.
+ * An AI SDK model that works on the user's own plan, through that plan's agent
+ * program. The program runs the tools itself and tells about each one.
  */
 export const planModel = (model: ChatModel, desk: Desk): Model => ({
   specificationVersion: "v4",
@@ -37,80 +34,89 @@ export const planModel = (model: ChatModel, desk: Desk): Model => ({
   }),
 });
 
+const unfinished =
+  '\n\nI stopped before I was done. Write "continue" and I go on from here.';
+
 async function* answer(
-  { provider, id }: ChatModel,
-  { packs, code }: Desk,
+  model: ChatModel,
+  desk: Desk,
   { prompt, abortSignal }: CallOptions,
 ): AsyncGenerator<Part> {
-  const { instructions, text } = toPrompt(prompt);
-  const folder = await mkdtemp(path.join(tmpdir(), "moku-chat-"));
-  try {
-    // Without code, a folder of its own: no repo and no instructions in reach.
-    const cwd = code ?? path.join(folder, "empty");
-    await mkdir(cwd, { recursive: true });
-    await addPacks(cwd, packs);
-    const run = runFor(provider, {
-      model: id,
-      folder,
-      instructions,
-      packs,
-      hasCode: Boolean(code),
-    });
-    await writeFile(files(folder).instructions, run.instructions);
-    await writeFile(files(folder).prompt, text);
-    const child = spawn(run.command, run.args, {
-      cwd,
-      env: run.env,
-      signal: abortSignal,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stderr = "";
-    child.stderr.on("data", (chunk) => {
-      stderr = (stderr + chunk).slice(-2_000);
-    });
-    const ended = new Promise<number | null>((resolve, reject) => {
-      child.on("error", reject);
-      child.on("close", resolve);
-    });
-    // Awaited below. Until then a failure must not count as unhandled.
-    ended.catch(() => {});
-
-    yield { type: "stream-start", warnings: [] };
-    yield { type: "text-start", id: "answer" };
-    let usage = { input: 0, output: 0 };
-    for await (const line of createInterface({ input: child.stdout })) {
-      if (!line.trim()) continue;
-      const event = readEvent(line);
-      if (event?.type === "text") {
-        yield { type: "text-delta", id: "answer", delta: event.text };
-      }
-      if (event?.type === "usage") usage = event;
+  yield { type: "stream-start", warnings: [] };
+  let usage = { input: 0, output: 0 };
+  /** A text or a thought runs until something else comes. */
+  let open: { type: "text" | "reasoning"; id: string } | undefined;
+  let count = 0;
+  const close = (): Part[] => {
+    const parts: Part[] = open ? [{ ...open, type: `${open.type}-end` }] : [];
+    open = undefined;
+    return parts;
+  };
+  const write = (type: "text" | "reasoning", delta: string): Part[] => {
+    const parts = open?.type === type ? [] : close();
+    if (!open) {
+      open = { type, id: String(count++) };
+      parts.push({ type: `${type}-start`, id: open.id });
     }
-    const exit = await ended;
-    if (exit !== 0) {
-      throw new Error(`${run.command} exit ${exit}: ${stderr.trim()}`);
+    return [...parts, { type: `${type}-delta`, id: open.id, delta }];
+  };
+  const partsOf = (event: AgentEvent): Part[] => {
+    switch (event.type) {
+      case "text":
+        return write("text", event.text);
+      case "thought":
+        return write("reasoning", event.text);
+      case "unfinished":
+        return write("text", unfinished);
+      case "usage":
+        usage = event;
+        return [];
+      case "call":
+        return [
+          ...close(),
+          {
+            type: "tool-call",
+            toolCallId: event.id,
+            toolName: event.name,
+            input: JSON.stringify(event.input),
+            providerExecuted: true,
+            dynamic: true,
+          },
+        ];
+      case "result":
+        return [
+          ...close(),
+          {
+            type: "tool-result",
+            toolCallId: event.id,
+            toolName: event.name,
+            result: JSON.parse(JSON.stringify(event.result)),
+            dynamic: true,
+          },
+        ];
     }
-    yield { type: "text-end", id: "answer" };
-    yield {
-      type: "finish",
-      finishReason: { unified: "stop", raw: undefined },
-      usage: {
-        inputTokens: {
-          total: usage.input,
-          noCache: undefined,
-          cacheRead: undefined,
-          cacheWrite: undefined,
-        },
-        outputTokens: {
-          total: usage.output,
-          text: undefined,
-          reasoning: undefined,
-        },
-      },
-    };
-  } finally {
-    await rm(folder, { recursive: true, force: true });
+  };
+  for await (const event of runAgent(model, desk, prompt, abortSignal)) {
+    yield* partsOf(event);
   }
+  yield* close();
+  yield {
+    type: "finish",
+    finishReason: { unified: "stop", raw: undefined },
+    usage: {
+      inputTokens: {
+        total: usage.input,
+        noCache: undefined,
+        cacheRead: undefined,
+        cacheWrite: undefined,
+      },
+      outputTokens: {
+        total: usage.output,
+        text: undefined,
+        reasoning: undefined,
+      },
+    },
+  };
 }
 
 function streamOf(parts: AsyncGenerator<Part>): Stream {

@@ -21,8 +21,12 @@ export const workRoot = () =>
       path.join(homedir(), ".moku"),
   );
 
+/** The project's git data, which snapshots and workspaces share. */
+export const storeOf = (projectId: string) =>
+  path.join(workRoot(), "code", projectId, "git");
+
 /** They can make an agent program start commands that the repo chose. */
-const agentSettings = [
+export const agentSettings = [
   ".claude",
   ".cursor",
   ".grok",
@@ -36,7 +40,7 @@ const keptMs = 60 * 60_000;
 /** The newest commit of the default branch. Downloads only what is new. */
 export async function takeSnapshot({ id, repo }: Project): Promise<Snapshot> {
   const base = path.join(workRoot(), "code", id);
-  const store = path.join(base, "git");
+  const store = storeOf(id);
   const { run, url } = await gitFor(repo);
 
   const head = await run("ls-remote", "--symref", url, "HEAD");

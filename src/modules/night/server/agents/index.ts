@@ -1,6 +1,7 @@
 import "server-only";
 import { resolve } from "node:path";
 import { z } from "zod";
+import { refuseRequests } from "@/modules/accounts/server";
 import type { SkillPack } from "@/modules/agents/server";
 import type { Agents } from "../../ports";
 import { askJson } from "./answer";
@@ -67,6 +68,7 @@ export function createAgents(options: {
       ...(model ? ["--build-base-model", model] : []),
       ...["--access", "workspace"],
       ...["--prompt-permission-mode", "fail-on-ask"],
+      ...refuseRequests,
       "--allow-network=deny",
       "--no-subagents",
       // A saved memory would carry Fixer's account of its change to Reviewer.

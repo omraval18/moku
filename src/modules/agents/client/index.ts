@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
 import type { Agent, AgentInput, Crew, Skill, SkillInput } from "../contract";
 
-export { setWorkingAgent, useWorkingAgent } from "./working";
+export { setWorking, useThought, useWorkingAgent } from "./working";
 
 const crewKey = (projectId?: string) =>
   projectId ? ["crews", projectId] : ["crews"];

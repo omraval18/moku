@@ -70,9 +70,15 @@ export function useConversation(taskId: string, isLive: boolean) {
   const [checked, setChecked] = useState<typeof chat>();
   const isBusy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
+  const isBroken = Boolean(last?.metadata?.isDraft);
   const isUnanswered =
+    isBroken ||
     last?.role === "user" ||
-    last?.parts.every((part) => part.type !== "text" || !part.text.trim());
+    last?.parts.every(
+      (part) =>
+        part.type !== "data-step" &&
+        (part.type !== "text" || !part.text.trim()),
+    );
 
   useEffect(() => {
     if (!history.data || chat.status !== "ready") return;
@@ -119,6 +125,8 @@ export function useConversation(taskId: string, isLive: boolean) {
     /** The last message has no reply and none is coming. */
     isUnanswered:
       Boolean(isUnanswered) && status === "ready" && checked === chat,
+    /** Moku itself stopped in the middle of the reply. */
+    isBroken,
     isLoading: history.isPending && messages.length === 0,
     loadError: messages.length === 0 ? history.error : null,
     reload: history.refetch,

@@ -3,24 +3,34 @@
 import { useSyncExternalStore } from "react";
 import type { AgentTag } from "../contract";
 
-const working = new Map<string, AgentTag>();
+type Working = { agent: AgentTag; thought?: string };
+
+const working = new Map<string, Working>();
 const listeners = new Set<() => void>();
 
 /** Who works on a task right now, or `null` once nobody does. */
-export function setWorkingAgent(taskId: string, agent: AgentTag | null) {
-  if (agent) working.set(taskId, agent);
+export function setWorking(taskId: string, now: Working | null) {
+  if (now) working.set(taskId, now);
   else working.delete(taskId);
   for (const notify of listeners) notify();
 }
 
-export const useWorkingAgent = (taskId: string) =>
-  useSyncExternalStore(
+function useStore<T>(read: () => T | null) {
+  return useSyncExternalStore(
     (notify) => {
       listeners.add(notify);
       return () => {
         listeners.delete(notify);
       };
     },
-    () => working.get(taskId) ?? null,
+    read,
     () => null,
   );
+}
+
+export const useWorkingAgent = (taskId: string) =>
+  useStore(() => working.get(taskId)?.agent ?? null);
+
+/** What that agent thinks about, in a few words. */
+export const useThought = (taskId: string) =>
+  useStore(() => working.get(taskId)?.thought ?? null);

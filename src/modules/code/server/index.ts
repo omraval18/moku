@@ -1,5 +1,13 @@
 import "server-only";
 
+export { changesOf, publishChanges } from "./changes";
 export { codeFor, codeState, refreshCode } from "./code";
 export { type Command, detectCommands } from "./commands";
 export { type Snapshot, workRoot } from "./snapshot";
+export {
+  commitWork,
+  openWorkspace,
+  preparePackages,
+  removeWorkspace,
+  workspaceFolder,
+} from "./workspace";

@@ -4,7 +4,7 @@ import path from "node:path";
 import { z } from "zod";
 import { codeFor, codeState } from "@/modules/code/server";
 import type { Project } from "@/modules/projects/contract";
-import { jsonFile } from "@/shared/server";
+import { AppError, jsonFile } from "@/shared/server";
 import type { ProjectScan } from "../contract";
 import { type StoredSonar, storedSonar } from "./connection";
 import { ensureProject, issuesUrl } from "./project";
@@ -28,7 +28,13 @@ const countPage = z.object({ paging: z.object({ total: z.number() }) });
 
 /** Answers at once, and scans a commit that SonarQube has not seen. */
 export async function scanState(project: Project): Promise<ProjectScan> {
-  const connection = await storedSonar();
+  let connection: StoredSonar | null;
+  try {
+    connection = await storedSonar();
+  } catch (error) {
+    if (!(error instanceof AppError)) throw error;
+    return { state: "failed", reason: error.message };
+  }
   if (!connection) return { state: "off" };
   if (scans.running.has(project.id)) return { state: "scanning" };
   const code = codeState(project);
