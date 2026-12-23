@@ -19,7 +19,7 @@ export function useReviewPull(projectId: string) {
     const work = make.mutateAsync(number).then((task) => {
       send(
         task.id,
-        `Review pull request #${number}, "${title}". Let everyone who reviews or checks security look at it, each at their own subject. Change nothing yet.`,
+        `Review pull request #${number}, "${title}". Start a thread for every agent in the crew that reviews, tests or checks security, each for their own subject. Do not review it yourself. Change nothing yet.`,
       );
       setSheetOpen(false);
       router.push(taskPath(task.id));
