@@ -37,7 +37,7 @@ To try other models in conversations, you can also connect a Cursor account. Ins
 | `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 | `MOKU_WORK_DIR` | No | Copies of your projects' code. Default: `~/.moku`. Keep it outside Moku's folder. |
-| `MOKU_SONAR_TOKEN` | No | A SonarQube Cloud token for everyone on this Moku, so nobody has to connect an account. |
+| `MOKU_SONAR_TOKEN` | No | Your own SonarQube Cloud token, for your team or a demo. Sonar's terms do not let you share an account with the public. |
 | `MOKU_SONAR_ORGANIZATION` | No | The key of its organization, when it has more than one. |
 | `MOKU_GROK_HOME` | No | The Cursor sign-in. Default: `.data/grok`. |
 
@@ -47,7 +47,9 @@ Open Settings and press Connect. GitHub asks you to create your own Moku app, th
 
 ## Connect SonarQube
 
-Open Settings, press Connect next to SonarQube Cloud and paste a token. Or set `MOKU_SONAR_TOKEN`, and it works for everyone without that. That is the only step: Moku creates a SonarQube project for each repo and scans it when you add the project, when its code changes and before a pull request is marked ready. This sends the code to SonarQube Cloud.
+Open Settings, press Connect next to SonarQube Cloud and paste a token. That is the only step: Moku creates a SonarQube project for each repo and scans it when you add the project, when its code changes and before a pull request is marked ready. This sends the code to SonarQube Cloud. The Free plan covers public repos without a limit and 50,000 lines of private code.
+
+For your own team or a demo you can set `MOKU_SONAR_TOKEN` instead. A connected account is used by everyone on that Moku.
 
 ## Run a night
 

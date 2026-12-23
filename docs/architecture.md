@@ -109,7 +109,7 @@ Each Moku registers its own GitHub app through GitHub's manifest flow, and the u
 
 ## SonarQube
 
-`MOKU_SONAR_TOKEN` gives everyone on this Moku a SonarQube Cloud account to scan with. A token pasted in Settings wins over it and is kept in `.data/sonar.json`. Both are for the whole Moku, not for one person. A token only goes to SonarQube and its scanner. Moku finds the organization, creates a project per repo and scans the code itself with `@sonar/scan`, which brings its own Java. SonarQube gets no access to GitHub. A project is private there unless GitHub shows the repo to everyone.
+`MOKU_SONAR_TOKEN` is an account for one's own team or a demo, because Sonar's terms do not allow sharing one with the public. A token pasted in Settings wins over it and is kept in `.data/sonar.json`. Both are for the whole Moku, not for one person. A token only goes to SonarQube and its scanner. Moku finds the organization, creates a project per repo and scans the code itself with `@sonar/scan`, which brings its own Java. SonarQube gets no access to GitHub. A project is private there unless GitHub shows the repo to everyone.
 
 A new commit of a project is scanned once, one project at a time. At night Moku scans `main` when it has changed and each pull request before it is marked ready, so the quality gate does not depend on a SonarQube import. The scanner works in a throwaway copy without the repo's `sonar-project.properties`, because those settings can start programs or send the token elsewhere.
 
