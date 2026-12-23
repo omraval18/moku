@@ -4,7 +4,7 @@ Moku fixes SonarQube issues on GitHub repos overnight and leaves checked PRs for
 
 ## Status
 
-The workspace UI, its API and the night engine work. The engine has done one full job in a rehearsal with stand-ins for GitHub and SonarQube, but no real night yet. In a conversation the main agent stays free to talk and hands work to subagents, which run in the background in threads of their own. They read the project's code, change it and run its checks in a copy of their own. You see every step and diff, and open the pull request with a button. You can also pick SonarQube issues from a list and hand them to the crew. The seeded projects and tasks are sample data.
+The workspace UI, its API and the night engine work. In its [first real run](runs/README.md) it took 7 jobs on a test repo, left 5 pull requests ready and 2 for a person, and went on from its checkpoint after it was killed. In a conversation the main agent stays free to talk and hands work to subagents, which run in the background in threads of their own. They read the project's code, change it and run its checks in a copy of their own. You see every step and diff, and open the pull request with a button. You can also pick SonarQube issues from a list and hand them to the crew. The seeded projects and tasks are sample data.
 
 The bell tells you when an agent has replied, a pull request is ready or a job needs you, and each notification opens the place to act.
 
