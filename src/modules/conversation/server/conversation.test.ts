@@ -6,7 +6,13 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { listModels } from "@/modules/accounts/server";
 import { createProject } from "@/modules/projects/server";
 import { createTask, getTask } from "@/modules/tasks/server";
-import { deleteConversation, listMessages, sendMessage } from ".";
+import {
+  deleteConversation,
+  joinReply,
+  listMessages,
+  sendMessage,
+  stopReply,
+} from ".";
 import { chatModel } from "./model";
 import { textOf } from "./preview";
 
@@ -55,8 +61,8 @@ const question = (id: string, text = "Why?") => ({
 });
 
 let taskId: string;
-const ask = (id: string, signal = new AbortController().signal) =>
-  sendMessage(taskId, { message: question(id) }, signal);
+const ask = (id: string, text?: string) =>
+  sendMessage(taskId, { message: question(id, text) });
 const texts = async () => (await listMessages(taskId)).map(textOf);
 
 beforeEach(async () => {
@@ -91,15 +97,12 @@ test("a retry replaces the reply and never repeats the question", async () => {
 
 test("stopping keeps what was written so far", async () => {
   answerWith(["One ", "two ", "three ", "four"], 40);
-  const stop = new AbortController();
-  const reader = (await ask("q1", stop.signal)).body?.getReader();
+  const reader = (await ask("q1")).body?.getReader();
   const decoder = new TextDecoder();
   for (let seen = ""; !seen.includes("two "); ) {
     seen += decoder.decode((await reader?.read())?.value);
   }
-  stop.abort();
-  await reader?.cancel();
-  await vi.waitFor(async () => expect(await texts()).toHaveLength(2));
+  await stopReply(taskId);
   expect((await texts())[1]).toMatch(/^One two (three )?$/);
   expect((await listMessages(taskId))[1].parts.at(-1)).toMatchObject({
     state: "done",
@@ -107,12 +110,45 @@ test("stopping keeps what was written so far", async () => {
   expect((await getTask(taskId)).unread).toBe(false);
 });
 
-test("a disconnect alone does not lose the reply", async () => {
-  answerWith(["One ", "two"], 10);
+test("a page that comes back gets the whole running reply", async () => {
+  const model = answerWith(["One ", "two ", "three"], 20);
   await (await ask("q1")).body?.cancel();
-  await vi.waitFor(async () =>
-    expect(await texts()).toEqual(["Why?", "One two"]),
+  const [joined, askedAgain] = await Promise.all([
+    joinReply(taskId)?.text(),
+    ask("q1").then((response) => response.text()),
+  ]);
+  expect(joined).toContain('"delta":"One "');
+  expect(joined).toContain('"delta":"three"');
+  expect(askedAgain).toBe(joined);
+  expect(model.doStreamCalls).toHaveLength(1);
+  expect(await texts()).toEqual(["Why?", "One two three"]);
+  expect(joinReply(taskId)).toBeUndefined();
+});
+
+test("a second question waits for the first reply or its stop", async () => {
+  answerWith(["One ", "two"], 40);
+  const first = await ask("q1");
+  await expect(ask("q2")).rejects.toMatchObject({ code: "conflict" });
+  const stopped = stopReply(taskId);
+  await (await ask("q2")).text();
+  await Promise.all([stopped, first.text()]);
+  expect((await texts()).at(-1)).toBe("One two");
+});
+
+test("a long conversation is summarised once", async () => {
+  const long = "x".repeat(16_000);
+  answerWith(["Fine"]);
+  for (const id of ["q1", "q2", "q3"]) await (await ask(id, long)).text();
+  const model = answerWith(["Short"]);
+  for (const id of ["q4", "q5"]) await (await ask(id, long)).text();
+  const prompts = model.doStreamCalls.map(({ prompt }) =>
+    JSON.stringify(prompt),
   );
+  expect(prompts).toHaveLength(3);
+  expect(prompts[0]).toContain("Summarise a conversation");
+  expect(prompts[1]).toContain("as data:\\nShort");
+  expect(prompts[1].length).toBeLessThan(40_000);
+  expect(await texts()).toHaveLength(10);
 });
 
 test("a provider error reaches the client without its details", async () => {

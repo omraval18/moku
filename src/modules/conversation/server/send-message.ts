@@ -1,31 +1,33 @@
 import "server-only";
-import {
-  consumeStream,
-  convertToModelMessages,
-  createUIMessageStream,
-  createUIMessageStreamResponse,
-} from "ai";
+import { createUIMessageStream } from "ai";
 import { loadCrew } from "@/modules/agents/server";
 import { getProject } from "@/modules/projects/server";
 import { getTask } from "@/modules/tasks/server";
 import { AppError, newId } from "@/shared/server";
 import type { MokuMessage } from "../contract";
+import { contextFor } from "./context";
 import { modelFor, runTurn, speakerOf, tagOf } from "./crew-chat";
 import { mentionedIn } from "./handoff";
 import { saveReply, saveUserMessage } from "./history";
 import type { SendMessage } from "./message-schema";
 import { textOf } from "./preview";
 import { factsPrompt } from "./prompt";
+import { startReply } from "./replies";
 
 /**
- * Stores the message and streams the crew's reply. Aborting `signal` stops the
- * agents; whatever they wrote until then is kept.
+ * Stores the message and streams the crew's reply, which is written to its end
+ * even when nobody reads it. `stopReply` ends it early and keeps the text.
  */
-export async function sendMessage(
+export const sendMessage = (taskId: string, input: SendMessage) =>
+  startReply(taskId, input.message.id, (signal) =>
+    writeReply(taskId, input, signal),
+  );
+
+async function writeReply(
   taskId: string,
   { message: incoming, model }: SendMessage,
   signal: AbortSignal,
-): Promise<Response> {
+) {
   const task = await getTask(taskId);
   const project = await getProject(task.projectId);
   const { main, subagents } = await loadCrew(project.id);
@@ -33,16 +35,16 @@ export async function sendMessage(
   const mentioned = mentionedIn(textOf(question), [main, ...subagents]);
   const speaker = speakerOf(main, mentioned);
   // Without a model nothing is stored.
-  await modelFor(speaker, model);
+  const speakerModel = await modelFor(speaker, model);
   const history = await saveUserMessage(taskId, question);
-  const messages = await convertToModelMessages(history);
 
-  const stream = createUIMessageStream<MokuMessage>({
+  return createUIMessageStream<MokuMessage>({
     originalMessages: history,
     generateId: newId,
     execute: async ({ writer }) => {
       const messageMetadata = { ...createdNow(), agent: tagOf(speaker) };
       writer.write({ type: "start", messageMetadata });
+      const messages = await contextFor(taskId, history, speakerModel, signal);
       const id = "answer";
       let hasText = false;
       await runTurn({
@@ -82,12 +84,6 @@ export async function sendMessage(
       const reply = finished(responseMessage);
       await saveReply(taskId, incoming.id, reply, !signal.aborted);
     },
-  });
-
-  return createUIMessageStreamResponse({
-    stream,
-    // Reads a copy to the end, so the reply is saved after a disconnect too.
-    consumeSseStream: consumeStream,
   });
 }
 

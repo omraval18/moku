@@ -12,6 +12,5 @@ export const GET = route({ params: taskParams }, ({ params }) =>
 
 export const POST = route(
   { params: taskParams, body: sendMessageSchema },
-  ({ params, body, request }) =>
-    sendMessage(params.taskId, body, request.signal),
+  ({ params, body }) => sendMessage(params.taskId, body),
 );

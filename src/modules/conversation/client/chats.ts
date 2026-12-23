@@ -6,8 +6,10 @@ import { tasksKey } from "@/modules/tasks/client";
 import { apiFetch } from "@/shared/api/client";
 import { API_BASE } from "@/shared/api/contract";
 import type { ChatModel, MokuMessage, SendMessageBody } from "../contract";
+import { keepQueue } from "./queue";
 
 export const messagesPath = (taskId: string) => `/tasks/${taskId}/messages`;
+export const replyPath = (taskId: string) => `/tasks/${taskId}/reply`;
 export const messagesKey = (taskId: string) => ["messages", taskId];
 
 type Chats = Map<string, Chat<MokuMessage>>;
@@ -28,8 +30,10 @@ export function chatFor(queryClient: QueryClient, taskId: string) {
 }
 
 function createChat(queryClient: QueryClient, taskId: string) {
-  return new Chat<MokuMessage>({
+  const chat = new Chat<MokuMessage>({
     id: taskId,
+    // Messages sent during a reply wait for its end.
+    experimental_queue: true,
     messages: queryClient.getQueryData(messagesKey(taskId)),
     transport: new DefaultChatTransport({
       api: `${API_BASE}${messagesPath(taskId)}`,
@@ -38,9 +42,15 @@ function createChat(queryClient: QueryClient, taskId: string) {
         const message = messages[messages.length - 1];
         return { body: { message, ...body } satisfies SendMessageBody };
       },
+      prepareReconnectToStreamRequest: () => ({
+        api: `${API_BASE}${replyPath(taskId)}`,
+      }),
     }),
     onData: (part) => {
-      if (part.type === "data-working") setWorkingAgent(taskId, part.data);
+      if (part.type !== "data-working") return;
+      setWorkingAgent(taskId, part.data);
+      // The next message has just left the queue, perhaps with no screen open.
+      keepQueue(chat);
     },
     onFinish: ({ messages, isError }) => {
       setWorkingAgent(taskId, null);
@@ -48,4 +58,5 @@ function createChat(queryClient: QueryClient, taskId: string) {
       queryClient.invalidateQueries({ queryKey: tasksKey });
     },
   });
+  return chat;
 }

@@ -2,7 +2,9 @@ import "server-only";
 import { deleteTask, getTask, recordActivity } from "@/modules/tasks/server";
 import { AppError, jsonFile } from "@/shared/server";
 import type { MokuMessage } from "../contract";
+import { forgetSummary } from "./context";
 import { toPreview } from "./preview";
+import { stopReply } from "./replies";
 
 const history = (taskId: string) =>
   jsonFile<MokuMessage[]>(["messages", taskId], []);
@@ -14,8 +16,9 @@ export async function listMessages(taskId: string): Promise<MokuMessage[]> {
 
 /** Deletes a task together with its messages. */
 export async function deleteConversation(taskId: string): Promise<void> {
+  await stopReply(taskId);
   await deleteTask(taskId);
-  await history(taskId).remove();
+  await Promise.all([history(taskId).remove(), forgetSummary(taskId)]);
 }
 
 /**

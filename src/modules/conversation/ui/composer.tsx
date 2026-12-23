@@ -20,7 +20,7 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   onSubmit: (text: string) => void;
-  /** Present while a reply is on its way. */
+  /** Present while a reply is on its way. A message sent then waits its turn. */
   onStop?: () => void;
   isDisabled?: boolean;
   placeholder: string;
@@ -46,7 +46,7 @@ export function Composer({
   const mentions = useMentions({ agents: members, value, onChange, inputRef });
   const isSuggesting = mentions.matches.length > 0;
   const text = value.trim();
-  const canSend = text !== "" && !isDisabled && !onStop;
+  const canSend = text !== "" && !isDisabled;
   const submit = () => {
     if (canSend) onSubmit(text);
   };
@@ -100,29 +100,30 @@ export function Composer({
         <InputGroupAddon align="block-end">
           {children}
           <ModelSelect />
-          {onStop ? (
-            <Button
-              key="stop"
-              variant="outline"
-              size="icon-lg"
-              aria-label="Stop"
-              className="ms-auto rounded-full"
-              onClick={onStop}
-            >
-              <SquareIcon className="size-3 fill-current" />
-            </Button>
-          ) : (
-            <Button
-              key="send"
-              type="submit"
-              size="icon-lg"
-              aria-label="Send"
-              className="ms-auto rounded-full"
-              disabled={!canSend}
-            >
-              <ArrowUpIcon className="size-5" />
-            </Button>
-          )}
+          <div className="ms-auto flex gap-1.5">
+            {onStop && (
+              <Button
+                variant="outline"
+                size="icon-lg"
+                aria-label="Stop"
+                className="rounded-full"
+                onClick={onStop}
+              >
+                <SquareIcon className="size-3 fill-current" />
+              </Button>
+            )}
+            {(!onStop || canSend) && (
+              <Button
+                type="submit"
+                size="icon-lg"
+                aria-label={onStop ? "Send after this reply" : "Send"}
+                className="rounded-full"
+                disabled={!canSend}
+              >
+                <ArrowUpIcon className="size-5" />
+              </Button>
+            )}
+          </div>
         </InputGroupAddon>
       </InputGroup>
     </form>

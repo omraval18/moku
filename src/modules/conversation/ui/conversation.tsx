@@ -1,11 +1,13 @@
 "use client";
 
 import { type ReactNode, useState } from "react";
+import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Notice } from "@/shared/ui/notice";
 import { useConversation, useSendMessage } from "../client";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { QueuedMessages } from "./queued-messages";
 import { ReplyError } from "./reply-error";
 
 type Props = {
@@ -43,21 +45,40 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
         isWaiting={chat.isWaiting}
         isBusy={chat.isBusy}
       >
-        {error && <ReplyError error={error} onRetry={chat.retry} />}
+        {(error || chat.isUnanswered) && (
+          <ReplyError
+            error={error ?? new Error("Your message has no reply yet.")}
+            onRetry={chat.retry}
+          />
+        )}
       </MessageList>
     );
+  };
+
+  const couldNotStop = () => {
+    toast.error("Couldn't stop the reply", {
+      description: "It may still be running. Try again.",
+    });
   };
 
   return (
     <>
       {body()}
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
+        <QueuedMessages
+          messages={chat.queued}
+          isPaused={!chat.isBusy}
+          onSend={(id) => chat.sendNow(id).catch(couldNotStop)}
+          onRemove={chat.unqueue}
+        />
         <Composer
           projectId={project.id}
           placeholder={`Message the crew about ${project.name}`}
           value={draft}
           onChange={setDraft}
-          onStop={chat.isBusy ? chat.stop : undefined}
+          onStop={
+            chat.isBusy ? () => chat.stop().catch(couldNotStop) : undefined
+          }
           onSubmit={(text) => {
             setDraft("");
             send(taskId, text);
