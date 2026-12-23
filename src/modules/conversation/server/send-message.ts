@@ -3,6 +3,7 @@ import {
   consumeStream,
   convertToModelMessages,
   createUIMessageStreamResponse,
+  smoothStream,
   streamText,
   type ToolSet,
   toUIMessageStream,
@@ -39,6 +40,8 @@ export async function sendMessage(
     instructions: systemPrompt(project, task),
     messages: await convertToModelMessages(history),
     abortSignal: signal,
+    // ChatGPT sends its text in bursts. This spreads the words out.
+    experimental_transform: smoothStream(),
   });
 
   return createUIMessageStreamResponse({

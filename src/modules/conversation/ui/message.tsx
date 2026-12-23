@@ -1,8 +1,11 @@
 "use client";
 
+import { code } from "@streamdown/code";
 import { memo } from "react";
 import { Streamdown } from "streamdown";
 import type { MokuMessage } from "../contract";
+
+const plugins = { code };
 
 const textOf = ({ parts }: MokuMessage) =>
   parts.flatMap((part) => (part.type === "text" ? part.text : [])).join("\n\n");
@@ -28,7 +31,13 @@ export const Message = memo(function Message({
   return (
     <div className="wrap-anywhere min-w-0 text-body-regular text-text-primary">
       <span className="sr-only">Moku: </span>
-      <Streamdown isAnimating={isStreaming} linkSafety={{ enabled: false }}>
+      <Streamdown
+        animated
+        caret="block"
+        isAnimating={isStreaming}
+        linkSafety={{ enabled: false }}
+        plugins={plugins}
+      >
         {text}
       </Streamdown>
     </div>
