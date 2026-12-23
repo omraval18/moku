@@ -20,8 +20,12 @@ export type Sonar = {
   /** New issues a pull request adds. */
   pullRequestIssues(pr: number): Promise<SonarIssue[]>;
   ruleText(rule: string): Promise<string>;
-  /** Reads the check on this exact commit. Polls every 30s for up to 15 min. */
-  gate(sha: string): Promise<"passed" | "failed" | "pending">;
+  /** The quality gate of this exact commit. May take 15 minutes or more. */
+  gate(pull: {
+    pr: number;
+    sha: string;
+    branch: string;
+  }): Promise<"passed" | "failed" | "pending">;
 };
 
 export type AgentRun = { text: string; session: string | null; tokens: number };

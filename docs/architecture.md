@@ -31,6 +31,8 @@ src/
 | GET, POST | `/api/v1/auth/*` | [Better Auth](https://www.better-auth.com/docs): `sign-up/email`, `sign-in/email`, `sign-out`. Its answers keep its own shape, without `{ data }` |
 | GET, POST | `/api/v1/projects` | `Project[]`, `Project` |
 | GET, POST | `/api/v1/projects/:projectId/code` | `ProjectCode`: the state of its copy, POST gets the newest code |
+| GET, POST | `/api/v1/projects/:projectId/scan` | `ProjectScan`: what SonarQube found, POST scans again |
+| GET, PUT, PATCH, DELETE | `/api/v1/sonar` | `SonarConnection`: PUT takes a token, PATCH picks the organization, 204 disconnects |
 | GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
 | GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream (`model` in the body, from `/models`) |
@@ -86,6 +88,12 @@ Agents appear with their character. News without an agent has an icon only.
 ## GitHub
 
 Each Moku registers its own GitHub app through GitHub's manifest flow, and the user picks its repos. The app's private key is in `.data/github.json` and never reaches the browser, a log or an agent. Moku swaps it for tokens that last an hour. Work on a project uses a token for that one repo. The night engine uses `GH_TOKEN` when it is set, else such a token, renewed every ten minutes. The app could merge, because GitHub has no smaller right for pushing a branch, so protect `main` in the target repo.
+
+## SonarQube
+
+The user pastes one SonarQube Cloud token in Settings. It is kept in `.data/sonar.json` and only goes to SonarQube and its scanner. Moku finds the organization, creates a project per repo and scans the code itself with `@sonar/scan`, which brings its own Java. SonarQube gets no access to GitHub. A project is private there unless GitHub shows the repo to everyone.
+
+A new commit of a project is scanned once, one project at a time. At night Moku scans `main` when it has changed and each pull request before it is marked ready, so the quality gate does not depend on a SonarQube import. The scanner works in a throwaway copy without the repo's `sonar-project.properties`, because those settings can start programs or send the token elsewhere.
 
 ## Plans
 

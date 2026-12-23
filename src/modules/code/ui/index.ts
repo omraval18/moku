@@ -1,1 +1,1 @@
-export { SetupCard } from "./setup-card";
+export { SetupCard, Step } from "./setup-card";

@@ -43,12 +43,16 @@ To try other models in conversations, you can also connect a Cursor account. Ins
 
 Open Settings and press Connect. GitHub asks you to create your own Moku app, then to choose its repos. After that you can pick repos from a list, see their pull requests, write issues, and run a night without a token.
 
+## Connect SonarQube
+
+Open Settings, press Connect next to SonarQube Cloud and paste a token. That is the only step: Moku creates a SonarQube project for each repo and scans it when you add the project, when its code changes and before a pull request is marked ready. This sends the code to SonarQube Cloud.
+
 ## Run a night
 
 1. Install the [Tirion CLI](https://www.tirioncode.com) and `gh`.
-2. Open Plans in the sidebar and connect ChatGPT.
+2. Connect ChatGPT under Plans, and GitHub and SonarQube under Settings.
 3. Check the project's crew: it needs an implementer, and a reviewer or security agent.
-4. Set the night engine variables from `.env.example`.
+4. Set `MOKU_REPO` to the repo. `.env.example` lists the optional settings.
 5. Run `pnpm night`. On a server, follow [docs/deploy.md](docs/deploy.md).
 
 The main agent reads the issue, the implementer changes the code, Judge runs the checks, every reviewer and security agent reads the diff, and Clerk opens the PR. Judge and Clerk are plain code, so no agent can skip a check. Omega runs the steps and saves after each one, so a killed night continues where it stopped. Moku never merges.

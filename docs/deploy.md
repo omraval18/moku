@@ -2,7 +2,7 @@
 
 Moku needs one Linux server that stays on, because agents run as programs on it and its data is files and a small PostgreSQL database. Serverless hosts such as Vercel will not work.
 
-You need Ubuntu or Debian with 2 GB of memory or more, Node 24, git, `gh` and a ChatGPT plan.
+You need Ubuntu or Debian with 4 GB of memory or more, because SonarQube's scanner runs on the server, Node 24, git, `gh` and a ChatGPT plan.
 
 ## 1. Set up the server
 
@@ -73,7 +73,7 @@ Optional, for testing other models in conversations: `apt install bubblewrap`, i
 
 ## 4. Run a night
 
-Add your project in the app and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`. Copy the `DATABASE_URL` line from `.env.local` into it as well, or the app cannot tell you when a pull request is ready:
+Connect GitHub and SonarQube Cloud in Settings, then add your project and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`. Copy the `DATABASE_URL` line from `.env.local` into it as well, or the app cannot tell you when a pull request is ready:
 
 ```bash
 cp /home/moku/moku/deploy/moku.service /etc/systemd/system/

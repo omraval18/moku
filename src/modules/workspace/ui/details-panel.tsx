@@ -4,6 +4,7 @@ import { SetupCard } from "@/modules/code/ui";
 import { PullsCard } from "@/modules/github/ui";
 import type { Project } from "@/modules/projects/contract";
 import { ProjectTile } from "@/modules/projects/ui";
+import { ScanStep } from "@/modules/sonar/ui";
 import type { Task } from "@/modules/tasks/contract";
 import { JobDetails, TaskStateLabel } from "@/modules/tasks/ui";
 import { FactCard, FactRow } from "@/shared/ui/fact-card";
@@ -47,7 +48,9 @@ export function DetailsPanel({
           {dateFormat.format(new Date((task ?? project).createdAt))}
         </FactRow>
       </FactCard>
-      <SetupCard projectId={project.id} />
+      <SetupCard projectId={project.id}>
+        <ScanStep projectId={project.id} />
+      </SetupCard>
       <PullsCard projectId={project.id} repo={project.repo} />
       <CrewCard projectId={project.id} />
       {task?.job && (

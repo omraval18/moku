@@ -114,9 +114,9 @@ export function createSteps(ports: Ports): Steps {
     },
 
     async gate(job) {
-      const { pr, sha } = job;
+      const { pr, sha, branch } = job;
       if (pr === null || sha === null) throw new Error("There is no PR yet");
-      const gate = await persist(() => sonar.gate(sha));
+      const gate = await persist(() => sonar.gate({ pr, sha, branch }));
       if (gate === "pending") {
         const reason = `The quality gate of #${pr} gave no answer in time`;
         return { kind: "park", reason };

@@ -6,6 +6,7 @@ import {
   listAccounts,
   tirionHome,
 } from "@/modules/accounts/server";
+import { storedSonar } from "@/modules/sonar/server";
 import { createAgents } from "./agents";
 import { announcing } from "./announce";
 import { createClerk } from "./clerk";
@@ -16,7 +17,7 @@ import { createJudge } from "./judge";
 import { createLog } from "./runner/log";
 import { runNight } from "./runner/night";
 import { createStore } from "./runner/store";
-import { createSonar } from "./sonar";
+import { createSonar, scannedSonar } from "./sonar";
 import { createSteps } from "./steps";
 import { cloneTarget, createFindJobs } from "./target";
 import { createWorktrees } from "./worktrees";
@@ -48,6 +49,23 @@ async function connectedCrew(repo: string) {
   return nightCrew(repo).catch((error) => giveUp(error.message));
 }
 
+/** The project from the settings, or one that Moku creates and scans itself. */
+async function connectedSonar(repoDir: string) {
+  const { SONAR_TOKEN, SONAR_PROJECT_KEY, SONAR_ORGANIZATION } = env;
+  if (SONAR_TOKEN && SONAR_PROJECT_KEY && SONAR_ORGANIZATION) {
+    return createSonar({
+      projectKey: SONAR_PROJECT_KEY,
+      organization: SONAR_ORGANIZATION,
+      token: SONAR_TOKEN,
+    });
+  }
+  const connection = await storedSonar();
+  if (!connection) giveUp("Connect SonarQube in Settings first.");
+  return scannedSonar(connection, env.MOKU_REPO, repoDir).catch((error) =>
+    giveUp(error.message),
+  );
+}
+
 const env = config();
 const crew = await connectedCrew(env.MOKU_REPO);
 await keepGitHubToken(env.MOKU_REPO).catch((error) =>
@@ -71,11 +89,7 @@ if (!night || !isSame || Date.parse(night.endsAt) <= Date.now()) {
 }
 
 const repoDir = await cloneTarget(env);
-const sonar = createSonar({
-  projectKey: env.SONAR_PROJECT_KEY,
-  organization: env.SONAR_ORGANIZATION,
-  token: env.SONAR_TOKEN,
-});
+const sonar = await connectedSonar(repoDir);
 const worktrees = createWorktrees({
   repoDir,
   root: path.join(env.MOKU_WORK_DIR, "worktrees"),

@@ -1,9 +1,9 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
+import { createRequest, SonarError } from "@/modules/sonar/server";
 import { type SonarIssue, sonarIssueSchema } from "../../contract";
 import type { Sonar } from "../../ports";
-import { createRequest, SonarError } from "./request";
 
 export type SonarConfig = {
   projectKey: string;
@@ -92,7 +92,7 @@ export function createSonar(config: SonarConfig): Sonar {
       return `${found.name}\n\n${text}`.trim();
     },
 
-    async gate(sha) {
+    async gate({ sha }) {
       for (let poll = 0; poll <= polls; poll++) {
         if (poll > 0) await sleep(pollMs);
         try {

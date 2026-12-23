@@ -13,9 +13,10 @@ const envSchema = z.object({
   MOKU_TEST_COMMAND: z.string().default("npm test"),
   /** Outside this checkout, or pnpm would pick up Moku's own workspace. */
   MOKU_WORK_DIR: z.string().default(home),
-  SONAR_TOKEN: z.string().min(1),
-  SONAR_PROJECT_KEY: z.string().min(1),
-  SONAR_ORGANIZATION: z.string().min(1),
+  /** Only for a project that SonarQube scans by itself. All three or none. */
+  SONAR_TOKEN: z.string().optional(),
+  SONAR_PROJECT_KEY: z.string().optional(),
+  SONAR_ORGANIZATION: z.string().optional(),
 });
 
 export type NightConfig = z.infer<typeof envSchema>;

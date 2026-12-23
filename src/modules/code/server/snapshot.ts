@@ -15,11 +15,10 @@ export type Snapshot = ReadyCode & { folder: string };
  * Outside this checkout. An agent looks for its project upwards, and must not
  * find Moku's own code and secrets there.
  */
-const root = () =>
-  path.join(
+export const workRoot = () =>
+  path.resolve(
     /* turbopackIgnore: true */ process.env.MOKU_WORK_DIR ||
       path.join(homedir(), ".moku"),
-    "code",
   );
 
 /** They can make an agent program start commands that the repo chose. */
@@ -36,7 +35,7 @@ const keptMs = 60 * 60_000;
 
 /** The newest commit of the default branch. Downloads only what is new. */
 export async function takeSnapshot({ id, repo }: Project): Promise<Snapshot> {
-  const base = path.join(root(), id);
+  const base = path.join(workRoot(), "code", id);
   const store = path.join(base, "git");
   const { run, url } = await gitFor(repo);
 

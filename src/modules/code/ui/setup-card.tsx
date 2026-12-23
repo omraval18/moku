@@ -20,7 +20,14 @@ const checkNames: Record<CodeCheck, string> = {
 };
 
 /** Whether agents can read this project, and whether a night can work on it. */
-export function SetupCard({ projectId }: { projectId: string }) {
+export function SetupCard({
+  projectId,
+  children,
+}: {
+  projectId: string;
+  /** More steps, from modules that work on the code. */
+  children?: ReactNode;
+}) {
   const { data: code, error } = useProjectCode(projectId);
   const refresh = useRefreshCode(projectId);
   const reason =
@@ -40,6 +47,7 @@ export function SetupCard({ projectId }: { projectId: string }) {
           </Step>
         )}
         {code?.state === "ready" && <ReadySteps code={code} />}
+        {children}
       </ul>
       {(reason || code?.state === "ready") && (
         <Button
@@ -88,7 +96,7 @@ const icons = {
   busy: [LoaderCircleIcon, "text-text-secondary motion-safe:animate-spin"],
 } as const;
 
-function Step({
+export function Step({
   state,
   title,
   children,

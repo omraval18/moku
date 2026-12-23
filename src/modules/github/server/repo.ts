@@ -40,6 +40,13 @@ export function pullState(pull: RawPull): PullState {
   return pull.reviewDecision === "APPROVED" ? "approved" : "open";
 }
 
+/** Only when GitHub shows it to anyone. In doubt it counts as private. */
+export const isPublicRepo = (repo: string) =>
+  request<{ private: boolean }>(`/repos/${repo}`, {}).then(
+    (found) => found.private === false,
+    () => false,
+  );
+
 export async function openPulls(repo: string): Promise<Pull[]> {
   const [owner, name] = repo.split("/");
   const { data } = await request<Answer>("/graphql", {

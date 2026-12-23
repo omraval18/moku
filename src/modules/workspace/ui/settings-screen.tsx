@@ -2,6 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { GitHubCard } from "@/modules/github/ui";
+import { SonarCard } from "@/modules/sonar/ui";
 import { ComingSoon } from "./coming-soon";
 import { Screen } from "./screen";
 
@@ -21,6 +22,7 @@ export function SettingsScreen() {
             </p>
           </div>
           <GitHubCard hasFailed={hasFailed} />
+          <SonarCard />
           <ComingSoon />
         </div>
       </div>
