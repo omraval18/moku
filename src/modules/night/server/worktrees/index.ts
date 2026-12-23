@@ -2,6 +2,7 @@ import "server-only";
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import { hideFromGit } from "@/modules/code/server";
 import type { NightJob } from "../../contract";
 import type { Worktrees } from "../../ports";
 import { git, tryGit } from "./git";
@@ -74,6 +75,7 @@ export function createWorktrees(options: WorktreeOptions): Worktrees {
       const dir = path(job);
       await git(repoDir, "fetch", "-q", "--prune", "origin");
       if (!(await usable(dir))) await add(dir, job.branch);
+      await hideFromGit(await gitPath(dir, "info/exclude"));
       await unlock(dir, job.branch);
       await restore(dir);
       await git(dir, "reset", "-q", "--hard");

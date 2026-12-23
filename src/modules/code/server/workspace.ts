@@ -1,13 +1,13 @@
 import "server-only";
 import { existsSync } from "node:fs";
-import { appendFile, mkdir, readFile, rm } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { skillsPattern } from "@/modules/agents/server";
 import type { Project } from "@/modules/projects/contract";
 import type { Task } from "@/modules/tasks/contract";
 import { jsonFile } from "@/shared/server";
 import { codeFor } from "./code";
 import { git } from "./git";
+import { hideFromGit } from "./hide";
 import { installPackages } from "./install";
 import { agentSettings, storeOf, workRoot } from "./snapshot";
 
@@ -52,8 +52,10 @@ export async function workspaceFolder(taskId: string) {
 
 /** Makes the copy when an agent first needs to write. */
 export async function openWorkspace(project: Project, task: Task) {
+  const exclude = path.join(storeOf(project.id), "info", "exclude");
   const known = await workspaceFolder(task.id);
   if (known) {
+    await hideFromGit(exclude);
     await hideSettings(task.id);
     return known;
   }
@@ -68,7 +70,7 @@ export async function openWorkspace(project: Project, task: Task) {
   for (const old of [folder, dataOf(task.id, project.id)]) {
     await rm(old, { recursive: true, force: true });
   }
-  await exclude(storeOf(project.id));
+  await hideFromGit(exclude);
   // A copy whose folder was deleted goes on from its last commit.
   const start = saved ? [folder, branch] : ["-b", branch, folder, code.commit];
   await git(store, "worktree", "add", "-q", "--lock", ...start);
@@ -112,15 +114,6 @@ function branchFor({ id, title }: Task) {
     .slice(0, 32)
     .replace(/^-|-$/g, "");
   return `moku/${words || "chat"}-${id.slice(-6).toLowerCase()}`;
-}
-
-/** Keeps Moku's skills and installed packages out of every commit. */
-async function exclude(store: string) {
-  const file = path.join(store, "info", "exclude");
-  const current = await readFile(file, "utf8").catch(() => "");
-  if (current.includes(skillsPattern)) return;
-  await mkdir(path.dirname(file), { recursive: true });
-  await appendFile(file, `\n${skillsPattern}\nnode_modules/\n`);
 }
 
 /** Saves what the agents changed as one commit. */
