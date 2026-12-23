@@ -1,80 +1,91 @@
 # Moku
 
-Moku fixes SonarQube issues on GitHub repos overnight and leaves checked PRs for the morning. You work from an inbox of tasks. Each task is a conversation about one project.
+**SonarQube issues in by night. Checked pull requests out by morning.**
 
-## Status
+Moku is a self-hosted workbench for overnight code fixes. Add a GitHub project, connect SonarQube Cloud and a ChatGPT plan, then let the night engine work through issues one file at a time. A person reviews and merges the resulting pull request; Moku never merges.
 
-The workspace UI, its API and the night engine work. The engine has done one full job in a rehearsal with stand-ins for GitHub and SonarQube, but no real night yet. In a conversation agents can read and search the project's code, but not change it. The seeded projects and tasks are sample data.
+The web app includes a task inbox, project and crew settings, conversations, and notifications that link back to the work that needs attention.
 
-The bell tells you when an agent has replied, a pull request is ready or a job needs you, and each notification opens the place to act.
+## Project status
 
-## Setup
+The workspace UI, API and night engine are implemented. The engine has completed a full rehearsal using stand-ins for GitHub and SonarQube, but has not yet run a real night. Sample projects and tasks are demo data.
 
-You need Node 24 or later and pnpm.
+## Get started
 
-You need PostgreSQL for the accounts and notifications. On a Mac: `brew install postgresql@17 && brew services start postgresql@17`.
+Requirements: Node.js 24 or later, pnpm, and PostgreSQL. On macOS, install and start PostgreSQL with:
+
+```bash
+brew install postgresql@17
+brew services start postgresql@17
+```
+
+Then set up the app:
 
 ```bash
 pnpm install
 createdb moku
-cp .env.example .env.local   # then set BETTER_AUTH_SECRET
-pnpm db:migrate              # creates the tables
-pnpm seed                    # optional sample data
-pnpm dev                     # http://localhost:3000
+cp .env.example .env.local
 ```
 
-The first visit asks you to create an account. Everyone with an account shares the same projects and connected plans.
+Set `BETTER_AUTH_SECRET` in `.env.local` (for example, generate one with `openssl rand -base64 32`), then run:
 
-Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect it. Moku needs no API key.
+```bash
+pnpm db:migrate
+pnpm seed       # optional sample data
+pnpm dev        # http://localhost:3000
+```
 
-To try other models in conversations, you can also connect a Cursor account. Install [Grok Build](https://docs.grok.com/build/overview) (`grok`) first. A SuperGrok plan works once it is linked to a Cursor account. Nights always use ChatGPT.
+The first visit lets you create an account. Accounts share projects and connected plans; configure `MOKU_INVITE_CODE` to restrict sign-up on a server. See [deployment instructions](docs/deploy.md) before exposing an instance.
 
-| Variable | Needed | Purpose |
-| --- | --- | --- |
-| `DATABASE_URL` | Yes | The PostgreSQL database of the accounts and notifications. |
-| `BETTER_AUTH_SECRET` | Yes | Signs the session cookies. Make one with `openssl rand -base64 32`. |
-| `BETTER_AUTH_URL` | Yes | The address you open Moku at. Moku refuses a login from any other address. |
-| `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |
-| `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
-| `MOKU_WORK_DIR` | No | Copies of your projects' code. Default: `~/.moku`. Keep it outside Moku's folder. |
-| `MOKU_GROK_HOME` | No | The Cursor sign-in. Default: `.data/grok`. |
+### Environment
 
-## Connect GitHub
+`.env.example` is the source of truth for available settings. The main variables are:
 
-Open Settings and press Connect. GitHub asks you to create your own Moku app, then to choose its repos. After that you can pick repos from a list, see their pull requests, write issues, and run a night without a token.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection for accounts, sessions and notifications. |
+| `BETTER_AUTH_SECRET` | Secret used to sign session cookies. |
+| `BETTER_AUTH_URL` | The exact address used to open Moku. |
+| `MOKU_INVITE_CODE` | Optional invite gate for sign-up; required to allow sign-up in production. |
+| `MOKU_DATA_DIR` | Data directory (default: `.data`). |
+| `MOKU_WORK_DIR` | Project code copies (default: `~/.moku`); keep it outside Moku's directory. |
 
-## Connect SonarQube
+## Connect services
 
-Open Settings, press Connect next to SonarQube Cloud and paste a token. That is the only step: Moku creates a SonarQube project for each repo and scans it when you add the project, when its code changes and before a pull request is marked ready. This sends the code to SonarQube Cloud.
+- **Plans:** Install the [Tirion CLI](https://www.tirioncode.com), then connect ChatGPT from Plans. Moku uses your plan rather than an API key. You can optionally connect a Cursor account for trying other models in conversations; nights use ChatGPT.
+- **GitHub:** In Settings, connect GitHub and create a Moku GitHub App through the guided flow. Choose the repositories Moku can access. You can then add projects, view pull requests and create issues without a personal token.
+- **SonarQube Cloud:** In Settings, connect SonarQube and provide a token. Moku creates a project per repository and scans on project setup, code changes and before marking a pull request ready. Scans send the project code to SonarQube Cloud.
 
 ## Run a night
 
-1. Install the [Tirion CLI](https://www.tirioncode.com) and `gh`.
-2. Connect ChatGPT under Plans, and GitHub and SonarQube under Settings.
-3. Check the project's crew: it needs an implementer, and a reviewer or security agent.
-4. Set `MOKU_REPO` to the repo. `.env.example` lists the optional settings.
-5. Run `pnpm night`. On a server, follow [docs/deploy.md](docs/deploy.md).
+1. Install the [Tirion CLI](https://www.tirioncode.com) and GitHub CLI (`gh`).
+2. Connect ChatGPT, GitHub and SonarQube as described above.
+3. Add the project, configure its crew with an implementer and at least one reviewer or security agent, and confirm the project is ready.
+4. Set `MOKU_REPO=owner/name` in the environment (see `.env.example`).
+5. Run `pnpm night`.
 
-The main agent reads the issue, the implementer changes the code, Judge runs the checks, every reviewer and security agent reads the diff, and Clerk opens the PR. Judge and Clerk are plain code, so no agent can skip a check. Omega runs the steps and saves after each one, so a killed night continues where it stopped. Moku never merges.
+The main agent plans the work, an implementer changes the target file and its test, and the Judge runs checks. Reviewers and security agents inspect the diff; the Clerk opens a draft pull request, and the quality gate checks the exact commit. Failed checks return the job for another attempt. Omega checkpoints each step so an interrupted night can resume. A person merges only after the pull request is marked ready.
 
-## Scripts
+For a persistent Linux server, follow [docs/deploy.md](docs/deploy.md). The night engine is a separate process from the web app.
 
-| Command | What it does |
+## Commands
+
+| Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Start the dev server |
-| `pnpm build`, `pnpm start` | Build and run for production |
-| `pnpm night` | Run the night engine |
-| `pnpm night:report` | Write `state/report.html`, the morning report. Set `TZ` for your time zone. |
-| `pnpm test` | Run the tests |
-| `pnpm typecheck`, `pnpm lint` | Check types and style |
-| `pnpm format` | Fix style |
-| `pnpm seed` | Write sample data. Add `--force` to replace existing data. |
+| `pnpm dev` | Start the development server. |
+| `pnpm build` / `pnpm start` | Build and run the production app. |
+| `pnpm night` | Run the night engine. |
+| `pnpm night:report` | Generate `state/report.html`; set `TZ` for the report's time zone. |
+| `pnpm test` | Run the tests. |
+| `pnpm typecheck` / `pnpm lint` | Check types and code style. |
+| `pnpm format` | Apply the formatter. |
+| `pnpm seed` | Add sample data (`--force` replaces existing data). |
 
-## Structure
+## Project layout
 
-Code lives in modules (`projects`, `tasks`, `conversation`), each with a contract, a server side and a UI. [docs/architecture.md](docs/architecture.md) has the rules and the API table. Data is stored as JSON files, so run one server process per data folder.
+Feature code is organized into modules such as `projects`, `tasks` and `conversation`. Each module separates its contract, server services, client API and UI. See [docs/architecture.md](docs/architecture.md) for module boundaries and the API reference. Application data is stored as files in the data directory, so run only one server process per data directory.
 
-## AI tools used
+## AI tools
 
-- Claude: the spec, logo, avatars and landing page.
-- Claude Code: the code in this repo.
+- Claude: project spec, logo, avatars and landing page.
+- Claude Code: repository code.
