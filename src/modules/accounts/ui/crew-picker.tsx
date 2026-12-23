@@ -49,7 +49,7 @@ export function CrewPicker({ accounts }: { accounts: Account[] }) {
           <Character name={character} className="size-9" />
           <div className="min-w-0 flex-1">
             <p className="text-body-medium">{name}</p>
-            <p className="truncate text-body-2-regular text-text-tertiary">
+            <p className="truncate text-body-2-regular text-text-secondary">
               {job}
             </p>
           </div>

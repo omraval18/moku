@@ -5,6 +5,7 @@ import { tasksKey } from "@/modules/tasks/client";
 import { apiFetch } from "@/shared/api/client";
 import { API_BASE } from "@/shared/api/contract";
 import type { MokuMessage, SendMessageBody } from "../contract";
+import { currentChatModel } from "./chat-model";
 
 export const messagesPath = (taskId: string) => `/tasks/${taskId}/messages`;
 export const messagesKey = (taskId: string) => ["messages", taskId];
@@ -30,7 +31,8 @@ function createChat(queryClient: QueryClient, taskId: string) {
       fetch: apiFetch,
       prepareSendMessagesRequest: ({ messages }) => {
         const message = messages[messages.length - 1];
-        return { body: { message } satisfies SendMessageBody };
+        const model = currentChatModel();
+        return { body: { message, model } satisfies SendMessageBody };
       },
     }),
     onFinish: ({ messages, isError }) => {

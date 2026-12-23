@@ -26,7 +26,7 @@ export function AccountRow({ account }: { account: Account }) {
   const error = connect.error ?? signOut.error;
 
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border border-border-button-default p-3">
+    <li className="flex flex-col gap-2 rounded-2xl border border-border-button-default bg-background-primary-default p-3">
       <div className="flex min-h-8 items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-body-medium">{planNames[provider]}</p>
@@ -36,7 +36,7 @@ export function AccountRow({ account }: { account: Account }) {
               "text-body-2-regular",
               status === "connected"
                 ? "text-text-primary"
-                : "text-text-tertiary",
+                : "text-text-secondary",
             )}
           >
             {stateNames[status]}

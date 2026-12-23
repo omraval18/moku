@@ -30,7 +30,7 @@ src/
 | GET, POST | `/api/v1/projects` | `Project[]`, `Project` |
 | GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
-| GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream |
+| GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream (`model` in the body, from `chatModels`) |
 | GET | `/api/v1/accounts` | `Account[]` |
 | POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (ChatGPT only), 204 cancels |
 | DELETE | `/api/v1/accounts/:provider` | 204, signs out (ChatGPT only) |

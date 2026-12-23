@@ -5,6 +5,7 @@ import { MockLanguageModelV4 } from "ai/test";
 import { beforeEach, expect, test, vi } from "vitest";
 import { createProject } from "@/modules/projects/server";
 import { createTask, getTask } from "@/modules/tasks/server";
+import { defaultChatModel } from "../contract";
 import { deleteConversation, listMessages, sendMessage } from ".";
 import { chatModel } from "./model";
 import { textOf } from "./preview";
@@ -54,7 +55,11 @@ const question = (id: string, text = "Why?") => ({
 
 let taskId: string;
 const ask = (id: string, signal = new AbortController().signal) =>
-  sendMessage(taskId, question(id), signal);
+  sendMessage(
+    taskId,
+    { message: question(id), model: defaultChatModel },
+    signal,
+  );
 const texts = async () => (await listMessages(taskId)).map(textOf);
 
 beforeEach(async () => {

@@ -9,6 +9,7 @@ import {
   InputGroupTextarea,
 } from "@/components/ui/input-group";
 import { useMediaQuery } from "@/shared/ui/use-media-query";
+import { ModelSelect } from "./model-select";
 
 type Props = {
   value: string;
@@ -65,6 +66,7 @@ export function Composer({
         />
         <InputGroupAddon align="block-end">
           {children}
+          <ModelSelect />
           {onStop ? (
             <Button
               key="stop"

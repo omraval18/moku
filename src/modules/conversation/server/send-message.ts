@@ -12,7 +12,7 @@ import { getTask } from "@/modules/tasks/server";
 import { newId } from "@/shared/server";
 import type { MokuMessage } from "../contract";
 import { saveReply, saveUserMessage } from "./history";
-import type { IncomingMessage } from "./message-schema";
+import type { SendMessage } from "./message-schema";
 import { chatModel } from "./model";
 import { textOf } from "./preview";
 import { systemPrompt } from "./prompt";
@@ -23,12 +23,12 @@ import { systemPrompt } from "./prompt";
  */
 export async function sendMessage(
   taskId: string,
-  incoming: IncomingMessage,
+  { message: incoming, model: modelId }: SendMessage,
   signal: AbortSignal,
 ): Promise<Response> {
   const task = await getTask(taskId);
   const project = await getProject(task.projectId);
-  const model = chatModel();
+  const model = chatModel(modelId);
   const history = await saveUserMessage(taskId, {
     ...incoming,
     metadata: createdNow(),

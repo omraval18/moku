@@ -7,6 +7,8 @@ import { api } from "@/shared/api/client";
 import type { MokuMessage } from "../contract";
 import { chatFor, messagesKey, messagesPath } from "./chats";
 
+export { useChatModel } from "./chat-model";
+
 const historyQuery = (taskId: string) =>
   queryOptions({
     queryKey: messagesKey(taskId),

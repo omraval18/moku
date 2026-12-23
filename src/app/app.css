@@ -14,9 +14,17 @@
   --border: var(--color-border-button-default);
 }
 
-/* Small secondary text needs 4.5:1 on the dark panels; neutral-500 gives 3.8. */
+/* Readable text needs 4.5:1 on the dark panels. BoardUI's greys give less. */
 .dark {
-  --color-text-secondary: #8f8f8f;
+  --color-text-secondary: var(--color-neutral-400);
+}
+
+/* A dialog sits darker than its cards, over a page that is clearly dimmed. */
+.dark [data-slot="dialog-content"] {
+  background: var(--color-background-secondary-default);
+}
+.dark [data-slot="dialog-overlay"] {
+  background: rgb(0 0 0 / 0.6);
 }
 
 /* shadcn components expect borders to have a theme colour by default. */

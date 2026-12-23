@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chatModelIds, defaultChatModel } from "../contract";
 
 const maxCharacters = 16_000;
 
@@ -6,6 +7,7 @@ const textPartSchema = z.object({ type: z.literal("text"), text: z.string() });
 
 /** Accepts only what a user may send. Unknown fields are dropped. */
 export const sendMessageSchema = z.object({
+  model: z.enum(chatModelIds).default(defaultChatModel),
   message: z.object({
     id: z.string().min(1).max(128),
     role: z.literal("user"),
@@ -22,7 +24,7 @@ export const sendMessageSchema = z.object({
   }),
 });
 
-export type IncomingMessage = z.infer<typeof sendMessageSchema>["message"];
+export type SendMessage = z.infer<typeof sendMessageSchema>;
 
 const lengthOf = (parts: { text: string }[]) =>
   parts.reduce((total, { text }) => total + text.length, 0);

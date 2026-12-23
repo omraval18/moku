@@ -24,7 +24,6 @@ Everything except sending a message works without a key.
 | Variable | Needed | Purpose |
 | --- | --- | --- |
 | `AI_GATEWAY_API_KEY` | For chat | Vercel AI Gateway key. `VERCEL_OIDC_TOKEN` also works. |
-| `MOKU_MODEL` | No | Gateway model id. Default: `anthropic/claude-opus-5.6`. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 
 ## Run a night
