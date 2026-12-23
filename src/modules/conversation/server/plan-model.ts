@@ -34,9 +34,6 @@ export const planModel = (model: ChatModel, desk: Desk): Model => ({
   }),
 });
 
-const unfinished =
-  '\n\nI stopped before I was done. Write "continue" and I go on from here.';
-
 async function* answer(
   model: ChatModel,
   desk: Desk,
@@ -44,6 +41,7 @@ async function* answer(
 ): AsyncGenerator<Part> {
   yield { type: "stream-start", warnings: [] };
   let usage = { input: 0, output: 0 };
+  let isUnfinished = false;
   /** A text or a thought runs until something else comes. */
   let open: { type: "text" | "reasoning"; id: string } | undefined;
   let count = 0;
@@ -69,7 +67,8 @@ async function* answer(
       case "thought":
         return write("reasoning", event.text);
       case "unfinished":
-        return write("text", unfinished);
+        isUnfinished = true;
+        return [];
       case "usage":
         usage = event;
         return [];
@@ -104,7 +103,11 @@ async function* answer(
   yield* close();
   yield {
     type: "finish",
-    finishReason: { unified: "stop", raw: undefined },
+    // `act` lets the agent go on after this.
+    finishReason: {
+      unified: isUnfinished ? "length" : "stop",
+      raw: undefined,
+    },
     usage: {
       inputTokens: {
         total: usage.input,

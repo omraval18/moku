@@ -135,6 +135,31 @@ test("keeps the steps between the texts they happened between", async () => {
   ]);
 });
 
+test("goes on by itself when a run was cut off", async () => {
+  const model = answerWith([]);
+  const run = (delta: string, unified: "length" | "stop") => ({
+    stream: simulateReadableStream<Chunk>({
+      chunks: [
+        { type: "stream-start", warnings: [] },
+        { type: "text-start", id: "t" },
+        { type: "text-delta", id: "t", delta },
+        { type: "text-end", id: "t" },
+        { type: "finish", finishReason: { unified, raw: undefined }, usage },
+      ],
+    }),
+  });
+  const runs = [run("Half.", "length"), run(" All of it.", "stop")];
+  const prompts: string[] = [];
+  model.doStream = async ({ prompt }) => {
+    prompts.push(JSON.stringify(prompt));
+    return runs[prompts.length - 1];
+  };
+  await (await ask("q1")).text();
+  expect(prompts).toHaveLength(2);
+  expect(prompts[1]).toContain("cut off before you were done");
+  expect(await texts()).toEqual(["Why?", "Half. All of it."]);
+});
+
 test("a retry replaces the reply and never repeats the question", async () => {
   answerWith(["First"]);
   await (await ask("q1")).text();

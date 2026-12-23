@@ -9,7 +9,7 @@ import { tagOf } from "./tag";
 export async function answer(
   scribe: Scribe,
   speaker: CrewMember,
-  reply: AsyncIterable<Said>,
+  reply: AsyncIterable<Exclude<Said, { type: "unfinished" }>>,
 ) {
   const actions: Actions = { handoffs: [], followUps: [], stop: [] };
   let held = "";

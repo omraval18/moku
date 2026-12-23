@@ -11,8 +11,46 @@ type Turn = {
   signal: AbortSignal;
 };
 
-/** Works with the project's files. What a writer changes is always saved. */
+/** One run has a limit, so a long job takes several. */
+const maxRuns = 4;
+const goOn =
+  "This message is from Moku. Your last run was cut off before you were done. What you changed is saved in the files. Look at how far you got, go on from there until all of the task is done, and then report on the whole of it.";
+const gaveUp =
+  '\n\nI stopped before I was done. Write "continue" and I go on from here.';
+
+/** Lets an agent work until it is done, not only until a run ends. */
 export async function* act(
+  turn: Turn,
+  agent: CrewMember,
+  messages: ModelMessage[],
+  rules: string,
+  mayWrite: boolean,
+): AsyncGenerator<Exclude<Said, { type: "unfinished" }>> {
+  for (let run = 1; ; run++) {
+    let isDone = true;
+    let words = "";
+    for await (const said of runOnce(turn, agent, messages, rules, mayWrite)) {
+      if (said.type === "unfinished") isDone = false;
+      else {
+        if (said.type === "text") words += said.delta;
+        yield said;
+      }
+    }
+    if (isDone || turn.signal.aborted) return;
+    if (run === maxRuns) {
+      yield { type: "text", delta: gaveUp };
+      return;
+    }
+    messages = [
+      ...messages,
+      { role: "assistant", content: words.trim() || "(cut off)" },
+      { role: "user", content: goOn },
+    ];
+  }
+}
+
+/** Works with the project's files. What a writer changes is always saved. */
+async function* runOnce(
   { place, model, signal }: Turn,
   agent: CrewMember,
   messages: ModelMessage[],

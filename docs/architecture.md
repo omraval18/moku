@@ -97,7 +97,7 @@ In a thread an implementer reads, edits and runs commands. A crew without one le
 - Agents that only read get the diffs in the facts, up to 30,000 characters.
 - The copy is deleted with its conversation.
 
-A run may take two hours and 400 model requests, or 20 minutes and 80 for an agent that only reads (`limits` in `conversation/server/agent-run.ts`).
+A run may take two hours and 400 model requests, or 20 minutes and 80 for an agent that only reads (`limits` in `conversation/server/agent-run.ts`). An agent that is cut off goes on by itself, up to four runs in a row (`act.ts`).
 
 ## Steps
 

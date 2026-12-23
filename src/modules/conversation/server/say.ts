@@ -12,7 +12,9 @@ import { endStep, startStep } from "./steps";
 export type Said =
   | { type: "text"; delta: string }
   | { type: "thought"; heading: string }
-  | { type: "step"; id: string; step: Step };
+  | { type: "step"; id: string; step: Step }
+  /** It ran out of time or steps, or its program broke off. */
+  | { type: "unfinished" };
 
 type Call = {
   agent: CrewMember;
@@ -82,6 +84,9 @@ export async function* say(call: Call): AsyncGenerator<Said> {
         yield { type: "step", id: part.toolCallId, step: ended };
         break;
       }
+      case "finish":
+        if (part.finishReason === "length") yield { type: "unfinished" };
+        break;
       case "error":
         throw part.error;
     }
