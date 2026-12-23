@@ -43,7 +43,7 @@ export function AgentEditor({
 }) {
   return (
     <Sheet open={agent !== null} onOpenChange={onClose}>
-      <SheetContent className="w-full overflow-y-auto bg-sidebar p-4 sm:max-w-md">
+      <SheetContent className="overflow-y-auto bg-sidebar p-4 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
         <SheetTitle>{agent === "new" ? "New agent" : "Edit agent"}</SheetTitle>
         <SheetDescription className="sr-only">
           How the agent looks, what it does and what it knows
