@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moku night report</title>
+<style>
+:root{color-scheme:light dark;--background-full:#fff;--background-secondary:#f5f5f5;--text-primary:#0a0a0a;--text-secondary:#737373;--text-error:#ef4444;--separator:#e5e5e5;--accent:#059669}
+@media (prefers-color-scheme:dark){:root{--background-full:#111;--background-secondary:#171717;--text-primary:#fafafa;--text-error:#f87171;--separator:#262626;--accent:#10b981}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:52rem;padding:2rem 1rem 4rem;background:var(--background-full);color:var(--text-primary);font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+h1{font-size:1.75rem;line-height:1.2;margin:.75rem 0 .5rem}
+h2{font-size:1.05rem;margin:2.5rem 0 .75rem}
+a{color:var(--accent)}
+p{margin:.25rem 0}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:.75rem;align-items:flex-start;padding:.6rem 0;border-top:1px solid var(--separator)}
+li&gt;div{min-width:0;flex:1}
+.quiet{color:var(--text-secondary);font-size:.875rem}
+.error{color:var(--text-error)}
+.stopped{background:var(--background-secondary);border-radius:1rem;padding:.75rem 1rem}
+.av{flex:none;width:2rem;height:2rem;background-size:contain;background-repeat:no-repeat}
+.av-scout{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlNjb3V0IGF2YXRhciI+PHBhdGggZD0iTTI3IDM0YTIzIDIzIDAgMCAxIDQ2IDBWNjZhMjMgMjMgMCAwIDEtNDYgMFoiIGZpbGw9IiNGRjlGMUMiIHN0cm9rZT0iI0ZGOUYxQyIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMCkiPjxnIGNsYXNzPSJ4IGJsaW5rIj48Y2lyY2xlIGN4PSIzOSIgY3k9IjQ1IiByPSI2LjUiIGZpbGw9IiMwQjBCMEIiLz48Y2lyY2xlIGN4PSI2MSIgY3k9IjQ1IiByPSI2LjUiIGZpbGw9IiMwQjBCMEIiLz48L2c+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEIwQjBCIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTQyIDU4YTggOCAwIDAgMCAxNiAwIi8+PC9nPjwvc3ZnPg==)}
+.av-fixer{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkZpeGVyIGF2YXRhciI+PHBhdGggZD0iTTEyIDg4VjM0YTE5IDE5IDAgMCAxIDM4IDBhMTkgMTkgMCAwIDEgMzggMFY4OFoiIGZpbGw9IiNGRjVBMzYiIHN0cm9rZT0iI0ZGNUEzNiIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTApIj48ZyBjbGFzcz0ieCBibGluayI+PGNpcmNsZSBjeD0iMzYiIGN5PSI0NSIgcj0iNi41IiBmaWxsPSIjMEIwQjBCIi8+PC9nPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMEIwQiIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik01NyA0NWgxNCIvPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMEIwQiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik00MiA1OGE4IDggMCAwIDAgMTYgMCIvPjwvZz48L3N2Zz4=)}
+.av-judge{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Ikp1ZGdlIGF2YXRhciI+PHBhdGggZD0iTTEwIDg0VjUwYTQwIDQwIDAgMCAxIDgwIDBWODRaIiBmaWxsPSIjNUNENkIwIiBzdHJva2U9IiM1Q0Q2QjAiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDQpIj48ZyBjbGFzcz0ieCBibGluayI+PGNpcmNsZSBjeD0iMzYiIGN5PSI0NSIgcj0iNi41IiBmaWxsPSIjMEIwQjBCIi8+PC9nPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMEIwQiIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik01NyA0NWgxNCIvPjxnIGNsYXNzPSJ4IGJyb3ciIHN0eWxlPSItLWI6LTRweCI+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEIwQjBCIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTI4IDMzbDE1LTQiLz48L2c+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEIwQjBCIiBzdHJva2Utd2lkdGg9IjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTQyIDYyaDE2Ii8+PC9nPjwvc3ZnPg==)}
+.av-reviewer{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlRlc3RlciBhdmF0YXIiPjxwYXRoIGQ9Ik01MC4wIDcuMEw2MS42IDE4LjFMNzcuNiAxNy4xTDc5LjQgMzMuMEw5Mi4zIDQyLjVMODMuNSA1NS45TDg3LjIgNzEuNUw3MS45IDc2LjBMNjQuNyA5MC40TDUwLjAgODQuMEwzNS4zIDkwLjRMMjguMSA3Ni4wTDEyLjggNzEuNUwxNi41IDU1LjlMNy43IDQyLjVMMjAuNiAzMy4wTDIyLjQgMTcuMUwzOC40IDE4LjFaIiBmaWxsPSIjRDZGRjJFIiBzdHJva2U9IiNENkZGMkUiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDApIj48ZyBjbGFzcz0ieCBibGluayI+PGNpcmNsZSBjeD0iMzYiIGN5PSI0NSIgcj0iOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEIwQjBCIiBzdHJva2Utd2lkdGg9IjYiLz48L2c+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEIwQjBCIiBzdHJva2Utd2lkdGg9IjciIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTU4IDQ1aDEzIi8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMEIwQjBCIiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgZD0iTTQ1IDYyYTUgNSAwIDEgMCAxMCAwYTUgNSAwIDEgMC0xMCAwIi8+PC9nPjwvc3ZnPg==)}
+.av-clerk{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkNsZXJrIGF2YXRhciI+PHBhdGggZD0iTTEyIDE0SDg4VjQ4YTM4IDM4IDAgMCAxLTc2IDBaIiBmaWxsPSIjRjdEMzEyIiBzdHJva2U9IiNGN0QzMTIiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIC02KSI+PGcgY2xhc3M9InggYmxpbmsiPjxjaXJjbGUgY3g9IjM2IiBjeT0iNDUiIHI9IjYuNSIgZmlsbD0iIzBCMEIwQiIvPjwvZz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiMwQjBCMEIiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNTcgNDVoMTQiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiMwQjBCMEIiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNDIgNThhOCA4IDAgMCAwIDE2IDAiLz48L2c+PC9zdmc+)}
+.av-gate{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkNsZXJrIGF2YXRhciI+PHBhdGggZD0iTTEyIDE0SDg4VjQ4YTM4IDM4IDAgMCAxLTc2IDBaIiBmaWxsPSIjRjdEMzEyIiBzdHJva2U9IiNGN0QzMTIiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIC02KSI+PGcgY2xhc3M9InggYmxpbmsiPjxjaXJjbGUgY3g9IjM2IiBjeT0iNDUiIHI9IjYuNSIgZmlsbD0iIzBCMEIwQiIvPjwvZz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiMwQjBCMEIiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNTcgNDVoMTQiLz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiMwQjBCMEIiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNDIgNThhOCA4IDAgMCAwIDE2IDAiLz48L2c+PC9zdmc+)}
+.av-engine{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IkJsb29tIGF2YXRhciI+PGcgZmlsbD0iI0ZGQzJFQSI+PGNpcmNsZSBjeD0iNTAuMCIgY3k9IjI1LjAiIHI9IjIxIi8+PGNpcmNsZSBjeD0iNzMuOCIgY3k9IjQyLjMiIHI9IjIxIi8+PGNpcmNsZSBjeD0iNjQuNyIgY3k9IjcwLjIiIHI9IjIxIi8+PGNpcmNsZSBjeD0iMzUuMyIgY3k9IjcwLjIiIHI9IjIxIi8+PGNpcmNsZSBjeD0iMjYuMiIgY3k9IjQyLjMiIHI9IjIxIi8+PGNpcmNsZSBjeD0iNTAuMCIgY3k9IjUwLjAiIHI9IjI2Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMCkiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMEIwQiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik0zMCA0N3E2LTkgMTIgME01OCA0N3E2LTkgMTIgMCIvPjxwYXRoIGQ9Ik0zOCA1N0g2MmExMiAxMiAwIDAgMS0yNCAwWiIgZmlsbD0iIzBCMEIwQiIvPjwvZz48L3N2Zz4=)}
+.av-needs-you{background-image:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9Ikd1YXJkIGF2YXRhciI+PHBhdGggZD0iTTUwIDlMODcgMjNWNTBDODcgNzIgNzAgODYgNTAgOTJDMzAgODYgMTMgNzIgMTMgNTBWMjNaIiBmaWxsPSIjRkY4QUM5IiBzdHJva2U9IiNGRjhBQzkiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIC00KSI+PGcgY2xhc3M9InggYmxpbmsiPjxjaXJjbGUgY3g9IjM2IiBjeT0iNDUiIHI9IjYuNSIgZmlsbD0iIzBCMEIwQiIvPjwvZz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiMwQjBCMEIiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBkPSJNNTcgNDVoMTQiLz48ZyBjbGFzcz0ieCBicm93IiBzdHlsZT0iLS1iOi00cHgiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMEIwQiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik0yOCAzM2wxNS00Ii8+PC9nPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzBCMEIwQiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGQ9Ik00MiA2MmgxNiIvPjwvZz48L3N2Zz4=)}</style></head><body>
+<p class="quiet">Moku night report · omraval18/nchat-moku-test</p>
+<h1>5 PRs ready, 2 need you</h1>
+<p class="quiet">23 Dec, 21:35 GMT+5:30 to 23 Dec, 21:49 GMT+5:30 (0 h 14 min) · 7 jobs · 1,078,480 tokens</p>
+
+<h2>Needs you</h2>
+<ul><li><span class="av av-needs-you" aria-hidden="true"></span><div><p>.env </p>
+<p class="error">Touches login, payment, encryption or secrets</p>
+<p class="quiet">2 issues, 0 tokens</p></div></li><li><span class="av av-needs-you" aria-hidden="true"></span><div><p>apps/server/src/admin.ts </p>
+<p class="error">Touches login, payment, encryption or secrets</p>
+<p class="quiet">3 issues, 0 tokens</p></div></li></ul>
+<h2>PRs ready</h2>
+<ul><li><span class="av av-clerk" aria-hidden="true"></span><div><p>apps/server/src/http.ts <a href="https://github.com/omraval18/nchat-moku-test/pull/4">#4</a></p>
+<p class="quiet">PR ready. 3 issues, 1 try, 207,628 tokens</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div><p>apps/server/src/ws.ts <a href="https://github.com/omraval18/nchat-moku-test/pull/5">#5</a></p>
+<p class="quiet">PR ready. 1 issue, 1 try, 171,904 tokens</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div><p>packages/protocol/src/index.ts <a href="https://github.com/omraval18/nchat-moku-test/pull/6">#6</a></p>
+<p class="quiet">PR ready. 1 issue, 3 tries, 415,142 tokens</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div><p>apps/server/src/digest.ts <a href="https://github.com/omraval18/nchat-moku-test/pull/7">#7</a></p>
+<p class="quiet">PR ready. 1 issue, 1 try, 161,333 tokens</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div><p>apps/server/src/stats.ts <a href="https://github.com/omraval18/nchat-moku-test/pull/9">#9</a></p>
+<p class="quiet">PR ready. 2 issues, 1 try, 122,473 tokens</p></div></li></ul>
+<h2>Failures</h2>
+<ul><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:42:51 · engine · retry · packages/protocol/src/index.ts</p>
+<p class="error">review: Reviewer: `localeCompare` can return 0 for distinct IDs that are canonically equivalent (for example, composed and decomposed Unicode forms). Stable sorting then preserves input order, so swapping those IDs can produce different conversation IDs; the new ASCII-only test does not cover this case.
+Guard: `packages/protocol/src/index.ts:172` uses locale-dependent ordering, so clients with different locales or ICU settings can generate different IDs for the same non-ASCII user IDs, breaking canonical conversation lookup.</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:43:46 · engine · retry · packages/protocol/src/index.ts</p>
+<p class="error">review: Reviewer: The requested change calls for locale-aware ordering, but the diff replaces default sorting with UTF-16 code-unit comparisons (`&lt;`/`&gt;`), which is still not locale-aware. The Unicode test checks only order independence, not the required ordering semantics.
+Guard: `packages/protocol/src/index.ts`: the comparator uses `&lt;`/`&gt;` and therefore preserves UTF-16 ordering rather than the requested locale-aware ordering, so the change does not fix the stated issue.</p></div></li></ul>
+<h2>Resumes (1)</h2>
+<ul><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:44:13 · engine · resume · packages/protocol/src/index.ts</p>
+<p>from checkpoint, at fix</p></div></li></ul>
+<h2>Timeline</h2>
+<ul><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:35:21 · engine · started</p>
+<p>night on omraval18/nchat-moku-test</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:36:00 · engine · queue</p>
+<p>added 5 jobs</p></div></li><li><span class="av av-scout" aria-hidden="true"></span><div>
+<p class="quiet">21:36:14 · scout · brief · apps/server/src/http.ts</p>
+<p>done</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:36:56 · fixer · fix · apps/server/src/http.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:37:11 · judge · judge · apps/server/src/http.ts</p>
+<p>done</p></div></li><li><span class="av av-reviewer" aria-hidden="true"></span><div>
+<p class="quiet">21:37:43 · reviewer · review · apps/server/src/http.ts</p>
+<p>done</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div>
+<p class="quiet">21:37:49 · clerk · pr · apps/server/src/http.ts</p>
+<p>done</p></div></li><li><span class="av av-gate" aria-hidden="true"></span><div>
+<p class="quiet">21:38:18 · gate · gate · apps/server/src/http.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:38:18 · engine · ready · apps/server/src/http.ts</p>
+<p>PR ready</p></div></li><li><span class="av av-scout" aria-hidden="true"></span><div>
+<p class="quiet">21:38:32 · scout · brief · apps/server/src/ws.ts</p>
+<p>done</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:39:08 · fixer · fix · apps/server/src/ws.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:39:16 · judge · judge · apps/server/src/ws.ts</p>
+<p>done</p></div></li><li><span class="av av-reviewer" aria-hidden="true"></span><div>
+<p class="quiet">21:39:36 · reviewer · review · apps/server/src/ws.ts</p>
+<p>done</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div>
+<p class="quiet">21:39:41 · clerk · pr · apps/server/src/ws.ts</p>
+<p>done</p></div></li><li><span class="av av-gate" aria-hidden="true"></span><div>
+<p class="quiet">21:40:12 · gate · gate · apps/server/src/ws.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:40:12 · engine · ready · apps/server/src/ws.ts</p>
+<p>PR ready</p></div></li><li><span class="av av-scout" aria-hidden="true"></span><div>
+<p class="quiet">21:40:29 · scout · brief · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:42:27 · fixer · fix · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:42:37 · judge · judge · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:42:51 · engine · retry · packages/protocol/src/index.ts</p>
+<p class="error">review: Reviewer: `localeCompare` can return 0 for distinct IDs that are canonically equivalent (for example, composed and decomposed Unicode forms). Stable sorting then preserves input order, so swapping those IDs can produce different conversation IDs; the new ASCII-only test does not cover this case.
+Guard: `packages/protocol/src/index.ts:172` uses locale-dependent ordering, so clients with different locales or ICU settings can generate different IDs for the same non-ASCII user IDs, breaking canonical conversation lookup.</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:43:29 · fixer · fix · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:43:36 · judge · judge · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:43:46 · engine · retry · packages/protocol/src/index.ts</p>
+<p class="error">review: Reviewer: The requested change calls for locale-aware ordering, but the diff replaces default sorting with UTF-16 code-unit comparisons (`&lt;`/`&gt;`), which is still not locale-aware. The Unicode test checks only order independence, not the required ordering semantics.
+Guard: `packages/protocol/src/index.ts`: the comparator uses `&lt;`/`&gt;` and therefore preserves UTF-16 ordering rather than the requested locale-aware ordering, so the change does not fix the stated issue.</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:44:13 · engine · resume · packages/protocol/src/index.ts</p>
+<p>from checkpoint, at fix</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:44:38 · fixer · fix · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:44:45 · judge · judge · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-reviewer" aria-hidden="true"></span><div>
+<p class="quiet">21:45:01 · reviewer · review · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div>
+<p class="quiet">21:45:07 · clerk · pr · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-gate" aria-hidden="true"></span><div>
+<p class="quiet">21:45:36 · gate · gate · packages/protocol/src/index.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:45:36 · engine · ready · packages/protocol/src/index.ts</p>
+<p>PR ready</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:46:09 · engine · queue</p>
+<p>added 2 jobs</p></div></li><li><span class="av av-scout" aria-hidden="true"></span><div>
+<p class="quiet">21:46:23 · scout · brief · apps/server/src/digest.ts</p>
+<p>done</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:46:52 · fixer · fix · apps/server/src/digest.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:46:59 · judge · judge · apps/server/src/digest.ts</p>
+<p>done</p></div></li><li><span class="av av-reviewer" aria-hidden="true"></span><div>
+<p class="quiet">21:47:13 · reviewer · review · apps/server/src/digest.ts</p>
+<p>done</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div>
+<p class="quiet">21:47:19 · clerk · pr · apps/server/src/digest.ts</p>
+<p>done</p></div></li><li><span class="av av-gate" aria-hidden="true"></span><div>
+<p class="quiet">21:47:48 · gate · gate · apps/server/src/digest.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:47:48 · engine · ready · apps/server/src/digest.ts</p>
+<p>PR ready</p></div></li><li><span class="av av-scout" aria-hidden="true"></span><div>
+<p class="quiet">21:48:06 · scout · brief · apps/server/src/stats.ts</p>
+<p>done</p></div></li><li><span class="av av-fixer" aria-hidden="true"></span><div>
+<p class="quiet">21:48:31 · fixer · fix · apps/server/src/stats.ts</p>
+<p>done</p></div></li><li><span class="av av-judge" aria-hidden="true"></span><div>
+<p class="quiet">21:48:39 · judge · judge · apps/server/src/stats.ts</p>
+<p>done</p></div></li><li><span class="av av-reviewer" aria-hidden="true"></span><div>
+<p class="quiet">21:48:49 · reviewer · review · apps/server/src/stats.ts</p>
+<p>done</p></div></li><li><span class="av av-clerk" aria-hidden="true"></span><div>
+<p class="quiet">21:48:55 · clerk · pr · apps/server/src/stats.ts</p>
+<p>done</p></div></li><li><span class="av av-gate" aria-hidden="true"></span><div>
+<p class="quiet">21:49:22 · gate · gate · apps/server/src/stats.ts</p>
+<p>done</p></div></li><li><span class="av av-engine" aria-hidden="true"></span><div>
+<p class="quiet">21:49:22 · engine · ready · apps/server/src/stats.ts</p>
+<p>PR ready</p></div></li></ul>
+</body></html>
