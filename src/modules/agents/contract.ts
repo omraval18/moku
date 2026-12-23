@@ -46,10 +46,12 @@ export const agentInputSchema = z.object({
   skillIds: z.array(id).max(12),
 });
 
+export const skillLimits = { description: 1_024, content: 60_000 };
+
 export const skillInputSchema = z.object({
   name: text(60).min(1),
-  description: text(160),
-  content: text(20_000).min(1),
+  description: text(skillLimits.description),
+  content: text(skillLimits.content).min(1),
 });
 
 /** Who works on a project. The main agent may hand work to the subagents. */
@@ -60,7 +62,11 @@ export const crewInputSchema = z.object({
 });
 
 export const agentSchema = agentInputSchema.extend({ id });
-export const skillSchema = skillInputSchema.extend({ id });
+export const skillSchema = skillInputSchema.extend({
+  id,
+  /** Where an added skill came from, and how many linked files it has. */
+  source: z.object({ id: z.string(), files: z.number().int() }).optional(),
+});
 
 export type Agent = z.infer<typeof agentSchema>;
 export type AgentInput = z.infer<typeof agentInputSchema>;

@@ -39,6 +39,8 @@ src/
 | GET, PUT | `/api/v1/projects/:projectId/crew` | `Crew`: main agent, subagents, project instructions |
 | GET, POST | `/api/v1/agents`, `/api/v1/skills` | `Agent[]` or `Skill[]`, the new one |
 | PUT, DELETE | `/api/v1/agents/:agentId`, `/api/v1/skills/:skillId` | the changed one, 204 |
+| GET | `/api/v1/skill-library?q=`, `/api/v1/skill-library/preview?id=` | `LibraryResult[]`, `LibraryPreview` from skills.sh |
+| POST | `/api/v1/skill-library/add` | the new `Skill`, if it still matches the previewed `hash` |
 
 Requests other than GET are refused when they come from another website.
 
@@ -46,7 +48,13 @@ A breaking change goes to `/api/v2`. Version 1 keeps its shape.
 
 ## Crew
 
-A project has one main agent and the subagents it may use. In a conversation the main agent answers, or replies with a JSON handoff. Moku then runs those subagents side by side and gives their reports back to it. `@Name` asks one agent directly. An agent gets the text of its own skills only. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
+A project has one main agent and the subagents it may use. In a conversation the main agent answers, or replies with a JSON handoff. Moku then runs those subagents side by side and gives their reports back to it. `@Name` asks one agent directly. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
+
+## Skills
+
+A short skill is part of its agent's prompt. A long one, or one with linked files, is a folder in `.agents/skills/moku-*` that the agent opens with Tirion's `load_skill` and `read_slice`. In a conversation an agent works in an empty folder that holds its own skills only. At night the folder is in the worktree, rewritten before every run and hidden from git, and reviewers who run side by side see each other's.
+
+Skills from skills.sh are copies, text files only. Moku drops their scripts, hooks and tool rights. The addresses are the ones the `skills` command line tool uses: they need no key but are not documented, so only adding a skill depends on them.
 
 ## Replies
 

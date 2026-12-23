@@ -6,6 +6,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import type { LanguageModel } from "ai";
 import { tirionEnv } from "@/modules/accounts/server";
+import { type SkillPack, writePacks } from "@/modules/agents/server";
 import type { ChatModel } from "../contract";
 import { toPrompt } from "./transcript";
 
@@ -16,21 +17,28 @@ type Part = Stream extends ReadableStream<infer P> ? P : never;
 
 const seconds = 180;
 
-/** An AI SDK model that answers on the user's own plan, through Tirion. */
-export const planModel = ({ provider, id }: ChatModel): Model => ({
+/**
+ * An AI SDK model that answers on the user's own plan, through Tirion. It can
+ * open the given skills and nothing else.
+ */
+export const planModel = (
+  { provider, id }: ChatModel,
+  packs: SkillPack[],
+): Model => ({
   specificationVersion: "v4",
   provider,
   modelId: id,
   supportedUrls: {},
   doGenerate: () => Promise.reject(new Error("Chat only streams")),
   doStream: async (options) => ({
-    stream: streamOf(answer(provider, id, options)),
+    stream: streamOf(answer(provider, id, packs, options)),
   }),
 });
 
 async function* answer(
   provider: string,
   id: string,
+  packs: SkillPack[],
   { prompt, abortSignal }: CallOptions,
 ): AsyncGenerator<Part> {
   const { instructions, text } = toPrompt(prompt);
@@ -38,14 +46,22 @@ async function* answer(
   try {
     const file = path.join(folder, "instructions.txt");
     await writeFile(file, instructions);
-    // An empty folder, so no repo and no repo instructions are in reach.
+    // A folder of its own, so no repo and no repo instructions are in reach.
     const cwd = path.join(folder, "empty");
     await mkdir(cwd);
-    const child = spawn("tirion", argumentsFor(provider, id, file), {
-      cwd,
-      env: tirionEnv(),
-      signal: abortSignal,
-    });
+    await writePacks(cwd, packs);
+    const tools = packs.length
+      ? ["--allow-tool", "load_skill", "--allow-tool", "read_slice"]
+      : ["--deny-tool", "*"];
+    const child = spawn(
+      "tirion",
+      [...argumentsFor(provider, id, file), ...tools],
+      {
+        cwd,
+        env: tirionEnv(),
+        signal: abortSignal,
+      },
+    );
     let stderr = "";
     child.stderr.on("data", (chunk) => {
       stderr = (stderr + chunk).slice(-2_000);
@@ -94,7 +110,7 @@ async function* answer(
   }
 }
 
-/** One answer, with every tool, the network and saved memory turned off. */
+/** One answer, with the network, subagents and saved memory turned off. */
 const argumentsFor = (provider: string, id: string, instructions: string) => [
   "--in-process",
   "--ephemeral",
@@ -104,7 +120,6 @@ const argumentsFor = (provider: string, id: string, instructions: string) => [
   ...["--access", "workspace"],
   ...["--prompt-permission-mode", "fail-on-ask"],
   "--allow-network=deny",
-  ...["--deny-tool", "*"],
   "--no-subagents",
   "--no-memory-auto-save",
   ...["--timeout", String(seconds)],

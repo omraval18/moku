@@ -2,13 +2,14 @@ import "server-only";
 import { AppError, jsonFile } from "@/shared/server";
 import type { Agent, Crew } from "../contract";
 import { personaOf } from "./persona";
+import { isPack, packOf, type SkillPack } from "./skill-files";
 import { starterCrew } from "./starter";
 import { agents, skills } from "./store";
 
 const crews = () => jsonFile<Record<string, Crew>>(["crews"], {});
 
 /** An agent with everything its prompt needs. */
-export type CrewMember = Agent & { persona: string };
+export type CrewMember = Agent & { persona: string; packs: SkillPack[] };
 
 /** The project's crew without agents that were deleted since. */
 export async function getCrew(projectId: string): Promise<Crew> {
@@ -41,15 +42,16 @@ export async function loadCrew(projectId: string) {
     agents.list(),
     skills.list(),
   ]);
-  const member = (id: string): CrewMember[] =>
-    all
-      .filter((agent) => agent.id === id)
-      .map((agent) => ({
-        ...agent,
-        persona: personaOf(agent, allSkills, crew.instructions),
-      }));
-  return {
-    main: member(crew.mainId)[0],
-    subagents: crew.subagentIds.flatMap(member),
+  const member = async (id: string): Promise<CrewMember[]> => {
+    const agent = all.find((item) => item.id === id);
+    if (!agent) return [];
+    const own = allSkills.filter((skill) => agent.skillIds.includes(skill.id));
+    const packs = await Promise.all(own.filter(isPack).map(packOf));
+    const persona = personaOf(agent, own, packs, crew.instructions);
+    return [{ ...agent, persona, packs }];
   };
+  const [[main], ...subagents] = await Promise.all(
+    [crew.mainId, ...crew.subagentIds].map(member),
+  );
+  return { main, subagents: subagents.flat() };
 }

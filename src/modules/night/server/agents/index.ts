@@ -1,6 +1,7 @@
 import "server-only";
 import { resolve } from "node:path";
 import { z } from "zod";
+import type { SkillPack } from "@/modules/agents/server";
 import type { Agents } from "../../ports";
 import { askJson } from "./answer";
 import { AgentError } from "./errors";
@@ -11,6 +12,7 @@ import {
   scoutPrompt,
   withPersona,
 } from "./prompts";
+import { installSkills } from "./skills";
 import { runTirion } from "./tirion";
 
 export { AgentError };
@@ -25,7 +27,12 @@ const reviewerAnswer = z.strictObject({
 });
 
 /** One of the user's agents, set to a job of the night. */
-export type Worker = { name: string; model: string | null; persona: string };
+export type Worker = {
+  name: string;
+  model: string | null;
+  persona: string;
+  packs: SkillPack[];
+};
 export type NightCrew = { scout: Worker; fixer: Worker; reviewers: Worker[] };
 
 const limits = {
@@ -74,6 +81,7 @@ export function createAgents(options: {
 
   return {
     async scout({ worktree, file, issues, rules }) {
+      await installSkills(worktree, [crew.scout]);
       const run = setup(
         "scout",
         crew.scout,
@@ -85,6 +93,7 @@ export function createAgents(options: {
     },
 
     async fix({ worktree, file, brief, lastError, session }) {
+      await installSkills(worktree, [crew.fixer]);
       const fresh = setup(
         "fixer",
         crew.fixer,
@@ -117,6 +126,8 @@ export function createAgents(options: {
     /** Every reviewer must approve. */
     async review({ worktree, brief, diff }) {
       const task = reviewerPrompt(brief, diff);
+      // They run side by side in one worktree, so it holds the skills of all.
+      await installSkills(worktree, crew.reviewers);
       const runs = await Promise.all(
         crew.reviewers.map(async (worker) => {
           const run = setup("reviewer", worker, worktree, task);

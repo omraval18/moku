@@ -33,13 +33,15 @@ export function collection<T extends { id: string; name: string }>(
       return item;
     },
     async update(id: string, input: Omit<T, "id">) {
-      const item = { ...input, id } as T;
-      await store().update((all) => {
+      const all = await store().update((all) => {
         checkKnown(all, id);
-        checkName(all, item);
-        return all.map((current) => (current.id === id ? item : current));
+        checkName(all, { ...input, id } as T);
+        // Keeps what the input does not carry, such as a skill's source.
+        return all.map((item) =>
+          item.id === id ? { ...item, ...input } : item,
+        );
       });
-      return item;
+      return all.find((item) => item.id === id) as T;
     },
     async remove(id: string, { keepOne = false } = {}) {
       await store().update((all) => {

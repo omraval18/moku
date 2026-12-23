@@ -13,7 +13,13 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useRemoveSkill, useSaveSkill } from "../client";
-import { type Skill, type SkillInput, skillInputSchema } from "../contract";
+import {
+  type Skill,
+  type SkillInput,
+  skillInputSchema,
+  skillLimits,
+} from "../contract";
+import { libraryUrl } from "../library";
 
 /** `skill` is the one to edit, "new" starts a blank one, `null` is closed. */
 export function SkillEditor({
@@ -68,6 +74,22 @@ function SkillForm({ skill, onDone }: { skill?: Skill; onDone: () => void }) {
       }}
       className="flex flex-col gap-5"
     >
+      {skill?.source && (
+        <p className="text-body-2-regular text-text-secondary">
+          Your copy of{" "}
+          <a
+            href={`${libraryUrl}/${skill.source.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="underline wrap-anywhere"
+          >
+            {skill.source.id}
+          </a>
+          {skill.source.files > 0 &&
+            `, with ${skill.source.files} linked file${skill.source.files === 1 ? "" : "s"}`}
+          .
+        </p>
+      )}
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="skill-name">Name</FieldLabel>
@@ -85,7 +107,7 @@ function SkillForm({ skill, onDone }: { skill?: Skill; onDone: () => void }) {
           <Input
             id="skill-description"
             autoComplete="off"
-            maxLength={160}
+            maxLength={skillLimits.description}
             value={input.description}
             onChange={(event) => set({ description: event.target.value })}
           />
@@ -97,7 +119,7 @@ function SkillForm({ skill, onDone }: { skill?: Skill; onDone: () => void }) {
           <Textarea
             id="skill-content"
             placeholder="Steps, rules and examples. Markdown works."
-            maxLength={20_000}
+            maxLength={skillLimits.content}
             value={input.content}
             onChange={(event) => set({ content: event.target.value })}
             className="max-h-80 min-h-40"

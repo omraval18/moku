@@ -117,7 +117,10 @@ async function work(turn: Turn, { agent, task }: Handoff, id: string) {
 
 /** The agent's own model wins over the one picked in the chat. */
 export const modelFor = (agent: CrewMember, model?: ChatModel) =>
-  chatModel(agent.model ? { provider: "chatgpt", id: agent.model } : model);
+  chatModel(
+    agent.model ? { provider: "chatgpt", id: agent.model } : model,
+    agent.packs,
+  );
 
 async function* say(
   { model, signal }: Turn,

@@ -22,7 +22,7 @@ process.exitCode = code;
 );
 chmodSync(bin, 0o755);
 
-const worker = { name: "Any", model: null, persona: "Be brief." };
+const worker = { name: "Any", model: null, persona: "Be brief.", packs: [] };
 const agents = createAgents({
   tirionHome: join(dir, "home"),
   crew: { scout: worker, fixer: worker, reviewers: [worker] },

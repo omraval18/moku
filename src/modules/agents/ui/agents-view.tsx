@@ -8,6 +8,7 @@ import { useAgents, useSkills } from "../client";
 import { type Agent, roleNames, type Skill } from "../contract";
 import { AgentAvatar } from "./agent-avatar";
 import { AgentEditor } from "./agent-editor";
+import { LibraryDialog } from "./library-dialog";
 import { SkillEditor } from "./skill-editor";
 
 const card =
@@ -19,6 +20,7 @@ export function AgentsView() {
   const skills = useSkills();
   const [agent, setAgent] = useState<Agent | "new" | null>(null);
   const [skill, setSkill] = useState<Skill | "new" | null>(null);
+  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 [scrollbar-width:thin]">
@@ -50,6 +52,11 @@ export function AgentsView() {
           description="Know-how you write once and give to the agents that need it."
           action="New skill"
           onAdd={() => setSkill("new")}
+          extra={
+            <Button variant="outline" onClick={() => setIsLibraryOpen(true)}>
+              Browse skills.sh
+            </Button>
+          }
           isLoading={skills.isPending}
           error={skills.error}
         >
@@ -60,12 +67,18 @@ export function AgentsView() {
               className={card}
               onClick={() => setSkill(item)}
             >
-              <CardText title={item.name}>{item.description}</CardText>
+              <CardText title={item.name} label={item.source && "skills.sh"}>
+                {item.description}
+              </CardText>
             </button>
           ))}
         </Section>
       </div>
       <AgentEditor agent={agent} onClose={() => setAgent(null)} />
+      <LibraryDialog
+        isOpen={isLibraryOpen}
+        onClose={() => setIsLibraryOpen(false)}
+      />
       <SkillEditor skill={skill} onClose={() => setSkill(null)} />
     </div>
   );
@@ -102,6 +115,7 @@ function Section({
   description,
   action,
   onAdd,
+  extra,
   isLoading,
   error,
   children,
@@ -110,19 +124,21 @@ function Section({
   description: string;
   action: string;
   onAdd: () => void;
+  extra?: ReactNode;
   isLoading: boolean;
   error: Error | null;
   children: ReactNode;
 }) {
   return (
     <section aria-label={title} className="flex flex-col gap-3">
-      <div className="flex items-end gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-56 flex-1">
           <h2 className="text-headline-semibold">{title}</h2>
           <p className="text-body-2-regular text-text-secondary">
             {description}
           </p>
         </div>
+        {extra}
         <Button variant="outline" onClick={onAdd}>
           <PlusIcon />
           {action}
