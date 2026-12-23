@@ -1,0 +1,35 @@
+# Architecture
+
+Moku is a set of modules. A module owns one domain and hides how it works.
+
+```
+src/
+  app/                 routes only: compose modules, hold no logic
+    api/v1/            thin HTTP adapters over module services
+  modules/<name>/
+    contract.ts        zod schemas and types, safe on client and server
+    server/            services and storage (`server-only`), entry `server/index.ts`
+    client/            API calls and hooks, entry `client/index.ts`
+    ui/                components, entry `ui/index.ts`
+  shared/              code with no domain knowledge
+  components/          installed BoardUI and shadcn source, not hand-written
+```
+
+## Rules
+
+- Import another module only through `contract`, `server`, `client` or `ui`. Never reach into its files.
+- `contract.ts` imports no other layer. `ui` never imports `server`.
+- Routes parse input with the contract, call one service function, and return `{ data }` or `{ error }`.
+- One component or one job per file. Split a file before it passes about 150 lines.
+- BoardUI components first, shadcn (`components/ui`) only for what BoardUI free does not ship.
+
+## API v1
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET, POST | `/api/v1/projects` | `Project[]`, `Project` |
+| GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
+| GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
+| GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream |
+
+A breaking change goes to `/api/v2`. Version 1 keeps its shape.

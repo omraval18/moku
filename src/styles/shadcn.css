@@ -1,0 +1,22 @@
+/* shadcn/ui names mapped onto BoardUI's semantic tokens, so both libraries
+ * share one theme and flip together under `.dark`. */
+@theme inline {
+  --color-background: var(--color-background-full);
+  --color-foreground: var(--color-text-primary);
+  --color-card: var(--color-background-primary-default);
+  --color-card-foreground: var(--color-text-primary);
+  --color-popover: var(--color-background-primary-default);
+  --color-popover-foreground: var(--color-text-primary);
+  --color-primary: var(--color-accent-500);
+  --color-primary-foreground: var(--color-text-white);
+  --color-secondary: var(--color-background-secondary-default);
+  --color-secondary-foreground: var(--color-text-primary);
+  --color-muted: var(--color-background-secondary-default);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-accent: var(--color-background-secondary-hover);
+  --color-accent-foreground: var(--color-text-primary);
+  --color-destructive: var(--color-text-destructive);
+  --color-border: var(--color-border-button-default);
+  --color-input: var(--color-border-button-default);
+  --color-ring: var(--color-border-focus-ring);
+}
