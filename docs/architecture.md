@@ -31,5 +31,11 @@ src/
 | GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
 | GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream |
+| GET | `/api/v1/accounts` | `Account[]` |
+| POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (ChatGPT only), 204 cancels |
+| DELETE | `/api/v1/accounts/:provider` | 204, signs out (ChatGPT only) |
+| GET, PUT | `/api/v1/crew` | `Crew` |
+
+Requests other than GET are refused when they come from another website.
 
 A breaking change goes to `/api/v2`. Version 1 keeps its shape.
