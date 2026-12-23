@@ -42,6 +42,7 @@ Scout reads the issue, Fixer changes the code, Judge runs the checks, Reviewer r
 | `pnpm dev` | Start the dev server |
 | `pnpm build`, `pnpm start` | Build and run for production |
 | `pnpm night` | Run the night engine |
+| `pnpm night:report` | Write `state/report.html`, the morning report. Set `TZ` for your time zone. |
 | `pnpm test` | Run the tests |
 | `pnpm typecheck`, `pnpm lint` | Check types and style |
 | `pnpm format` | Fix style |
