@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { useWorkingAgent } from "@/modules/agents/client";
+import { AgentAvatar } from "@/modules/agents/ui";
 import type { Project } from "@/modules/projects/contract";
 import { ProjectAvatar } from "@/modules/projects/ui";
 import { RelativeTime } from "@/shared/ui/relative-time";
@@ -60,13 +62,22 @@ export function TaskRow({
 function OpenContent({ task, project, isActive }: ContentProps) {
   // A reply to the open conversation is read as it arrives.
   const isUnread = task.unread && !isActive;
+  const agent = useWorkingAgent(task.id);
   return (
     <>
-      <ProjectAvatar
-        avatar={project?.avatar ?? ""}
-        isAnimated={task.state === "running"}
-        className="my-3 size-8"
-      />
+      <span className="relative my-3 shrink-0">
+        <ProjectAvatar
+          avatar={project?.avatar ?? ""}
+          isAnimated={task.state === "running"}
+          className="size-8"
+        />
+        {agent && (
+          <span className="absolute -end-1.5 -bottom-1.5 rounded-full bg-sidebar p-0.5">
+            <AgentAvatar avatar={agent.avatar} isWorking className="size-4.5" />
+            <span className="sr-only">{agent.name} is working</span>
+          </span>
+        )}
+      </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex h-4 items-center gap-2">
           <span className="min-w-0 flex-1 truncate">{project?.name}</span>

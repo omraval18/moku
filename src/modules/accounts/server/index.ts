@@ -1,7 +1,6 @@
 import "server-only";
 
-export { connectAccount, listAccounts, signOut } from "./accounts";
-export { getCrew, setCrew } from "./crew";
-export { cancelLogin } from "./login";
+export { listAccounts, signOut } from "./accounts";
+export { cancelLogin, startLogin } from "./login";
 export { listModels } from "./models";
 export { ensureProfiles, tirionEnv, tirionHome } from "./tirion";

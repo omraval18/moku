@@ -91,7 +91,8 @@ export function NewTaskScreen() {
       <ProjectHero project={project} />
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
         <Composer
-          placeholder={`Message Moku about ${project.name}`}
+          projectId={project.id}
+          placeholder={`Message the crew about ${project.name}`}
           value={draft}
           onChange={setDraft}
           onSubmit={start}

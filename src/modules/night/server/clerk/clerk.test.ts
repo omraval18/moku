@@ -75,4 +75,5 @@ test("a repeated step adds no commit, PR or comment", async () => {
   await writeFile(join(dir, "sum.js"), "three\n");
   await worktrees.prepare(job);
   expect(await readFile(join(dir, "sum.js"), "utf8")).toBe("two\n");
-});
+  // Runs real git, which is slow on a busy machine.
+}, 20_000);

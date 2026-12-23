@@ -40,8 +40,7 @@ export type Run = {
 /** The whole environment besides the PATH, HOME and temp folder the sandbox adds. */
 function childEnv(tirionHome: string) {
   const env: Record<string, string> = { TIRION_HOME: tirionHome };
-  // The Claude plan signs in through Claude Code, which needs these to find it.
-  for (const key of ["USER", "LOGNAME", "CLAUDE_CONFIG_DIR"]) {
+  for (const key of ["USER", "LOGNAME"]) {
     const value = process.env[key];
     if (value) env[key] = value;
   }

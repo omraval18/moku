@@ -12,7 +12,7 @@ export const tirionHome = () =>
 
 // An allow list, so no GitHub, Sonar or API key ever reaches Tirion.
 const passed =
-  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_.*|CLAUDE_CONFIG_DIR|SSL_CERT_(FILE|DIR)|(HTTPS?|NO)_PROXY)$/i;
+  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_.*|SSL_CERT_(FILE|DIR)|(HTTPS?|NO)_PROXY)$/i;
 
 export const tirionEnv = (): NodeJS.ProcessEnv => ({
   ...Object.fromEntries(
@@ -26,7 +26,6 @@ export const tirionEnv = (): NodeJS.ProcessEnv => ({
 const profiles: Record<Provider, string> = {
   chatgpt: `service = "openai_codex"
 authentication = { primary = { source = "oauth", scope = "user", id = "chatgpt" } }`,
-  claude: `service = "claude_code"`,
 };
 
 async function writeProfiles() {
@@ -48,7 +47,7 @@ async function writeProfiles() {
 
 let writing: Promise<void> | undefined;
 
-/** Creates the `chatgpt` and `claude` provider profiles once. */
+/** Creates the `chatgpt` provider profile once. */
 export function ensureProfiles() {
   writing ??= writeProfiles().finally(() => {
     writing = undefined;

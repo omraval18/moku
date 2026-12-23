@@ -14,14 +14,9 @@ const stateNames: Record<Account["status"], string> = {
 };
 
 export function AccountRow({ account }: { account: Account }) {
-  const { provider, status, label } = account;
+  const { provider, status, label, hint } = account;
   const connect = useConnect();
   const signOut = useSignOut();
-  const isChatgpt = provider === "chatgpt";
-  const hint =
-    !isChatgpt && status === "connected"
-      ? "To sign out, run `claude auth logout`."
-      : account.hint;
   const error = connect.error ?? signOut.error;
 
   return (
@@ -42,7 +37,7 @@ export function AccountRow({ account }: { account: Account }) {
             {label && ` · ${label}`}
           </p>
         </div>
-        {isChatgpt && status === "signed_out" && (
+        {status === "signed_out" && (
           <Button
             disabled={connect.isPending}
             onClick={() => connect.mutate(provider)}
@@ -50,7 +45,7 @@ export function AccountRow({ account }: { account: Account }) {
             {connect.isPending ? "Connecting…" : "Connect"}
           </Button>
         )}
-        {isChatgpt && status === "connected" && (
+        {status === "connected" && (
           <Button
             variant="outline"
             disabled={signOut.isPending}
@@ -71,33 +66,14 @@ export function AccountRow({ account }: { account: Account }) {
           onCancel={() => connect.reset()}
         />
       )}
-      {hint && <Hint text={hint} />}
+      {hint && (
+        <p className="text-body-2-regular text-text-secondary">{hint}</p>
+      )}
       {error && (
         <p role="alert" className="text-body-2-regular text-text-error-primary">
           {error.message}
         </p>
       )}
     </li>
-  );
-}
-
-/** Text in backticks is a command to type. */
-function Hint({ text }: { text: string }) {
-  return (
-    <p className="text-body-2-regular text-text-secondary">
-      {text.split("`").map((part, index) =>
-        index % 2 ? (
-          <code
-            // biome-ignore lint/suspicious/noArrayIndexKey: the parts never move
-            key={index}
-            className="rounded-sm bg-background-secondary-default px-1 font-mono"
-          >
-            {part}
-          </code>
-        ) : (
-          part
-        ),
-      )}
-    </p>
   );
 }

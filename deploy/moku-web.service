@@ -1,0 +1,20 @@
+# Install: see docs/deploy.md
+# The password: /etc/moku-web.env, owned by root with mode 600.
+[Unit]
+Description=Moku web app
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=moku
+WorkingDirectory=/home/moku/moku
+EnvironmentFile=/etc/moku-web.env
+Environment=NODE_ENV=production
+Environment=PATH=/home/moku/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Only this machine can reach it. Caddy or an SSH tunnel stands in front.
+ExecStart=/home/moku/moku/node_modules/.bin/next start --hostname 127.0.0.1 --port 3000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

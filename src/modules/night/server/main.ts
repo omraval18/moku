@@ -2,13 +2,13 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   ensureProfiles,
-  getCrew,
   listAccounts,
   tirionHome,
 } from "@/modules/accounts/server";
 import { createAgents } from "./agents";
 import { createClerk } from "./clerk";
 import { readConfig } from "./config";
+import { nightCrew } from "./crew";
 import { createJudge } from "./judge";
 import { createLog } from "./runner/log";
 import { runNight } from "./runner/night";
@@ -35,20 +35,16 @@ function config() {
 }
 
 /** Without a plan every agent would wait for its provider all night. */
-async function connectedCrew() {
+async function connectedCrew(repo: string) {
   await ensureProfiles();
-  const [crew, accounts] = await Promise.all([getCrew(), listAccounts()]);
-  for (const { provider, status, hint } of accounts) {
-    const isUsed = Object.values(crew).includes(provider);
-    if (isUsed && status !== "connected") {
-      giveUp(`The ${provider} plan is not connected. ${hint ?? ""}`);
-    }
-  }
-  return crew;
+  const accounts = await listAccounts();
+  const missing = accounts.find(({ status }) => status !== "connected");
+  if (missing) giveUp(`ChatGPT is not connected. ${missing.hint ?? ""}`);
+  return nightCrew(repo).catch((error) => giveUp(error.message));
 }
 
 const env = config();
-const crew = await connectedCrew();
+const crew = await connectedCrew(env.MOKU_REPO);
 const store = createStore();
 const log = createLog(store.root);
 

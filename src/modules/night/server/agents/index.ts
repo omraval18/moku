@@ -1,7 +1,6 @@
 import "server-only";
 import { resolve } from "node:path";
 import { z } from "zod";
-import type { Crew, Provider } from "@/modules/accounts/contract";
 import type { Agents } from "../../ports";
 import { askJson } from "./answer";
 import { AgentError } from "./errors";
@@ -10,6 +9,7 @@ import {
   retryPrompt,
   reviewerPrompt,
   scoutPrompt,
+  withPersona,
 } from "./prompts";
 import { runTirion } from "./tirion";
 
@@ -24,6 +24,10 @@ const reviewerAnswer = z.strictObject({
   reason: z.string(),
 });
 
+/** One of the user's agents, set to a job of the night. */
+export type Worker = { name: string; model: string | null; persona: string };
+export type NightCrew = { scout: Worker; fixer: Worker; reviewers: Worker[] };
+
 const limits = {
   scout: { mode: "ask", requests: 30, seconds: 600 },
   fixer: { mode: "build", requests: 80, seconds: 1500 },
@@ -32,24 +36,27 @@ const limits = {
 
 export function createAgents(options: {
   tirionHome: string;
-  crew: Crew;
+  crew: NightCrew;
   testCommand: string;
-  /** Base model per plan, when the provider profile sets none. */
-  models?: Partial<Record<Provider, string>>;
   bin?: string;
 }): Agents {
-  const { crew, testCommand, models, bin = "tirion" } = options;
+  const { crew, testCommand, bin = "tirion" } = options;
   // The child runs in the worktree, where a relative path would point elsewhere.
   const tirionHome = resolve(options.tirionHome);
 
-  function setup(agent: keyof Crew, worktree: string, prompt: string) {
-    const { mode, requests, seconds } = limits[agent];
-    const model = models?.[crew[agent]];
+  function setup(
+    job: keyof typeof limits,
+    { model, persona }: Worker,
+    worktree: string,
+    task: string,
+  ) {
+    const { mode, requests, seconds } = limits[job];
+    const prompt = withPersona(persona, task);
     const args = [
       // Without it the run joins a background service that has another environment.
       "--in-process",
       ...["--mode", mode],
-      ...["--build-provider-profile", crew[agent]],
+      ...["--build-provider-profile", "chatgpt"],
       ...(model ? ["--build-base-model", model] : []),
       ...["--access", "workspace"],
       ...["--prompt-permission-mode", "fail-on-ask"],
@@ -67,7 +74,12 @@ export function createAgents(options: {
 
   return {
     async scout({ worktree, file, issues, rules }) {
-      const run = setup("scout", worktree, scoutPrompt(file, issues, rules));
+      const run = setup(
+        "scout",
+        crew.scout,
+        worktree,
+        scoutPrompt(file, issues, rules),
+      );
       const { value, ...result } = await askJson(run, scoutAnswer);
       return { ...result, text: value.brief, risk: value.risk };
     },
@@ -75,6 +87,7 @@ export function createAgents(options: {
     async fix({ worktree, file, brief, lastError, session }) {
       const fresh = setup(
         "fixer",
+        crew.fixer,
         worktree,
         fixerPrompt({ file, brief, lastError, testCommand }),
       );
@@ -101,13 +114,23 @@ export function createAgents(options: {
       }
     },
 
+    /** Every reviewer must approve. */
     async review({ worktree, brief, diff }) {
-      const run = setup("reviewer", worktree, reviewerPrompt(brief, diff));
-      const { value, ...result } = await askJson(run, reviewerAnswer);
+      const task = reviewerPrompt(brief, diff);
+      const runs = await Promise.all(
+        crew.reviewers.map(async (worker) => {
+          const run = setup("reviewer", worker, worktree, task);
+          const { value, tokens } = await askJson(run, reviewerAnswer);
+          return { ...value, tokens, name: worker.name };
+        }),
+      );
+      const rejections = runs.filter(({ verdict }) => verdict === "REJECT");
+      const told = rejections.length ? rejections : runs;
       return {
-        ...result,
-        text: value.reason,
-        approved: value.verdict === "APPROVE",
+        text: told.map(({ name, reason }) => `${name}: ${reason}`).join("\n"),
+        session: null,
+        tokens: runs.reduce((total, run) => total + run.tokens, 0),
+        approved: !rejections.length,
       };
     },
   };

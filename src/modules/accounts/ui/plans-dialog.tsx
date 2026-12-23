@@ -10,7 +10,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAccounts } from "../client";
 import { AccountRow } from "./account-row";
-import { CrewPicker } from "./crew-picker";
 
 export function PlansDialog({
   isOpen,
@@ -25,7 +24,7 @@ export function PlansDialog({
         <DialogHeader>
           <DialogTitle>Plans</DialogTitle>
           <DialogDescription>
-            Moku codes on your own ChatGPT and Claude subscriptions.
+            Your agents work on your own ChatGPT subscription.
           </DialogDescription>
         </DialogHeader>
         <Plans />
@@ -45,13 +44,10 @@ function Plans() {
   }
   if (!accounts) return <Skeleton className="h-40 rounded-2xl" />;
   return (
-    <>
-      <ul className="flex flex-col gap-2">
-        {accounts.map((account) => (
-          <AccountRow key={account.provider} account={account} />
-        ))}
-      </ul>
-      <CrewPicker accounts={accounts} />
-    </>
+    <ul className="flex flex-col gap-2">
+      {accounts.map((account) => (
+        <AccountRow key={account.provider} account={account} />
+      ))}
+    </ul>
   );
 }

@@ -2,16 +2,9 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
-import type {
-  Account,
-  Crew,
-  DeviceLogin,
-  PlanModel,
-  Provider,
-} from "../contract";
+import type { Account, DeviceLogin, PlanModel, Provider } from "../contract";
 
 const accountsKey = ["accounts"];
-const crewKey = ["crew"];
 
 /** Polls while a sign-in waits, so the row turns connected by itself. */
 export function useAccounts() {
@@ -62,21 +55,3 @@ export const useSignOut = () =>
   useAccountChange((provider) =>
     api<void>(`/accounts/${provider}`, { method: "DELETE" }),
   );
-
-export function useCrew() {
-  return useQuery({
-    queryKey: crewKey,
-    queryFn: ({ signal }) => api<Crew>("/crew", { signal }),
-  });
-}
-
-export function useSetCrew() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (crew: Crew) =>
-      api<Crew>("/crew", { method: "PUT", json: crew }),
-    // Shown at once, so a second pick builds on the first.
-    onMutate: (crew) => queryClient.setQueryData(crewKey, crew),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: crewKey }),
-  });
-}

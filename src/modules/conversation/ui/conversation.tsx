@@ -11,12 +11,12 @@ import { ReplyError } from "./reply-error";
 type Props = {
   taskId: string;
   isLive: boolean;
-  projectName: string;
+  project: { id: string; name: string };
   /** Shown until the first message. */
   empty: ReactNode;
 };
 
-export function Conversation({ taskId, isLive, projectName, empty }: Props) {
+export function Conversation({ taskId, isLive, project, empty }: Props) {
   const [draft, setDraft] = useState("");
   const send = useSendMessage();
   const { messages, error, loadError, ...chat } = useConversation(
@@ -38,6 +38,7 @@ export function Conversation({ taskId, isLive, projectName, empty }: Props) {
     if (messages.length === 0) return empty;
     return (
       <MessageList
+        taskId={taskId}
         messages={messages}
         isWaiting={chat.isWaiting}
         isBusy={chat.isBusy}
@@ -52,7 +53,8 @@ export function Conversation({ taskId, isLive, projectName, empty }: Props) {
       {body()}
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
         <Composer
-          placeholder={`Message Moku about ${projectName}`}
+          projectId={project.id}
+          placeholder={`Message the crew about ${project.name}`}
           value={draft}
           onChange={setDraft}
           onStop={chat.isBusy ? chat.stop : undefined}

@@ -6,13 +6,16 @@ import { Button } from "@/components/ui/button";
 import type { MokuMessage } from "../contract";
 import { Message } from "./message";
 import { useStickToBottom } from "./use-stick-to-bottom";
+import { WorkingLine } from "./working-line";
 
 export function MessageList({
+  taskId,
   messages,
   isWaiting,
   isBusy,
   children,
 }: {
+  taskId: string;
   messages: MokuMessage[];
   isWaiting: boolean;
   isBusy: boolean;
@@ -21,6 +24,10 @@ export function MessageList({
 }) {
   const { scrollerRef, contentRef, onScroll, isStuck, scrollToEnd } =
     useStickToBottom();
+  const last = messages.at(-1);
+  const hasAnswer =
+    last?.role === "assistant" &&
+    last.parts.some(({ type }) => type === "text");
   const onSent = useEffectEvent(scrollToEnd);
 
   useEffect(() => {
@@ -48,10 +55,8 @@ export function MessageList({
               isStreaming={isBusy && index === messages.length - 1}
             />
           ))}
-          {isWaiting && (
-            <p className="agent-progress-loading-text self-start text-body-medium">
-              Thinking…
-            </p>
+          {(isWaiting || (isBusy && !hasAnswer)) && (
+            <WorkingLine taskId={taskId} />
           )}
           {children}
         </div>

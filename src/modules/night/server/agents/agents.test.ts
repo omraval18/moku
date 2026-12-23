@@ -2,7 +2,6 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { defaultCrew } from "@/modules/accounts/contract";
 import { ProviderLost } from "../../ports";
 import { createAgents } from ".";
 
@@ -23,9 +22,10 @@ process.exitCode = code;
 );
 chmodSync(bin, 0o755);
 
+const worker = { name: "Any", model: null, persona: "Be brief." };
 const agents = createAgents({
   tirionHome: join(dir, "home"),
-  crew: defaultCrew,
+  crew: { scout: worker, fixer: worker, reviewers: [worker] },
   testCommand: "pnpm test",
   bin,
 });

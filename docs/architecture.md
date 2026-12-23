@@ -35,8 +35,18 @@ src/
 | POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (ChatGPT only), 204 cancels |
 | DELETE | `/api/v1/accounts/:provider` | 204, signs out (ChatGPT only) |
 | GET | `/api/v1/models` | `PlanModel[]` of the connected plans |
-| GET, PUT | `/api/v1/crew` | `Crew` |
+| GET, PUT | `/api/v1/projects/:projectId/crew` | `Crew`: main agent, subagents, project instructions |
+| GET, POST | `/api/v1/agents`, `/api/v1/skills` | `Agent[]` or `Skill[]`, the new one |
+| PUT, DELETE | `/api/v1/agents/:agentId`, `/api/v1/skills/:skillId` | the changed one, 204 |
 
 Requests other than GET are refused when they come from another website.
 
 A breaking change goes to `/api/v2`. Version 1 keeps its shape.
+
+## Crew
+
+A project has one main agent and the subagents it may use. In a conversation the main agent answers, or replies with a JSON handoff. Moku then runs those subagents side by side and gives their reports back to it. `@Name` asks one agent directly. An agent gets the text of its own skills only. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
+
+## Access
+
+`src/proxy.ts` asks for `MOKU_PASSWORD` on every request and keeps a production build shut without it.

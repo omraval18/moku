@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BotIcon,
   FolderPlusIcon,
   PlugIcon,
   PlusIcon,
@@ -8,7 +9,7 @@ import {
   ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ import { useWorkspace } from "./workspace-context";
 
 export function AppSidebar() {
   const [search, setSearch] = useState("");
+  const pathname = usePathname();
   const { taskId } = useParams<{ taskId?: string }>();
   const { setOpenMobile } = useSidebar();
   const { setDialog } = useWorkspace();
@@ -91,6 +93,15 @@ export function AppSidebar() {
               <ZapIcon />
               Jump to
               <Kbd className="ms-auto">⌘K</Kbd>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              render={<Link href="/agents" onClick={closeDrawer} />}
+              isActive={pathname === "/agents"}
+            >
+              <BotIcon />
+              Agents
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>

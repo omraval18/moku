@@ -1,6 +1,7 @@
 import { Chat } from "@ai-sdk/react";
 import type { QueryClient } from "@tanstack/react-query";
 import { DefaultChatTransport } from "ai";
+import { setWorkingAgent } from "@/modules/agents/client";
 import { tasksKey } from "@/modules/tasks/client";
 import { apiFetch } from "@/shared/api/client";
 import { API_BASE } from "@/shared/api/contract";
@@ -38,7 +39,11 @@ function createChat(queryClient: QueryClient, taskId: string) {
         return { body: { message, ...body } satisfies SendMessageBody };
       },
     }),
+    onData: (part) => {
+      if (part.type === "data-working") setWorkingAgent(taskId, part.data);
+    },
     onFinish: ({ messages, isError }) => {
+      setWorkingAgent(taskId, null);
       if (!isError) queryClient.setQueryData(messagesKey(taskId), messages);
       queryClient.invalidateQueries({ queryKey: tasksKey });
     },

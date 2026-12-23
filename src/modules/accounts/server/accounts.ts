@@ -1,7 +1,6 @@
 import "server-only";
-import { AppError } from "@/shared/server";
 import { type Account, type Provider, providers } from "../contract";
-import { cancelLogin, loginState, startLogin } from "./login";
+import { cancelLogin, loginState } from "./login";
 import { ensureProfiles, run } from "./tirion";
 
 /** `null` when Tirion is missing or gives no readable answer. */
@@ -17,35 +16,10 @@ async function readStatuses() {
   }
 }
 
-const hasClaudeCode = () =>
-  run("claude", ["--version"]).then(
-    ({ ok }) => ok,
-    () => false,
-  );
-
-async function describe(
-  provider: Provider,
-  isReady: boolean,
-): Promise<Account> {
+function describe(provider: Provider, isReady: boolean): Account {
   const account = { provider, label: null, hint: null };
-  if (isReady) {
-    const label =
-      provider === "chatgpt" ? "ChatGPT plan" : "Through Claude Code";
-    return { ...account, status: "connected", label };
-  }
-  if (provider === "claude") {
-    return (await hasClaudeCode())
-      ? {
-          ...account,
-          status: "signed_out",
-          hint: "Sign in on the computer that runs Moku with `claude auth login`.",
-        }
-      : {
-          ...account,
-          status: "unavailable",
-          hint: "Install Claude Code on the computer that runs Moku, then run `claude auth login`.",
-        };
-  }
+  if (isReady)
+    return { ...account, status: "connected", label: "ChatGPT plan" };
   const { isPending, hasFailed } = loginState();
   if (isPending) return { ...account, status: "pending" };
   const hint = hasFailed
@@ -56,37 +30,19 @@ async function describe(
 
 export async function listAccounts(): Promise<Account[]> {
   const statuses = await readStatuses();
-  return Promise.all(
-    providers.map((provider) =>
-      statuses
-        ? describe(provider, statuses.get(provider) === "ok")
-        : {
-            provider,
-            status: "unavailable" as const,
-            label: null,
-            hint: "Moku could not run Tirion. Install it on the computer that runs Moku.",
-          },
-    ),
+  return providers.map((provider) =>
+    statuses
+      ? describe(provider, statuses.get(provider) === "ok")
+      : {
+          provider,
+          status: "unavailable",
+          label: null,
+          hint: "Moku could not run Tirion. Install it on the computer that runs Moku.",
+        },
   );
 }
 
-export function connectAccount(provider: Provider) {
-  if (provider === "claude") {
-    throw new AppError(
-      "invalid_request",
-      "Claude signs in through Claude Code. Run `claude auth login`.",
-    );
-  }
-  return startLogin();
-}
-
 export async function signOut(provider: Provider) {
-  if (provider === "claude") {
-    throw new AppError(
-      "invalid_request",
-      "Claude Code keeps its own sign-in. Run `claude auth logout`.",
-    );
-  }
   cancelLogin();
   await ensureProfiles();
   const { ok } = await run("tirion", ["auth", "logout", provider]);

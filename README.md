@@ -18,20 +18,22 @@ pnpm seed                    # optional sample data
 pnpm dev                     # http://localhost:3000
 ```
 
-Chat runs on your own ChatGPT or Claude plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect one. Moku needs no API key.
+Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect it. Moku needs no API key.
 
 | Variable | Needed | Purpose |
 | --- | --- | --- |
+| `MOKU_PASSWORD` | On a server | Asked for by the browser. A production build does not open without it. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 
 ## Run a night
 
 1. Install the [Tirion CLI](https://www.tirioncode.com) and `gh`.
-2. Open Plans in the sidebar and connect ChatGPT, Claude or both.
-3. Set the night engine variables from `.env.example`.
-4. Run `pnpm night`, or install [deploy/moku.service](deploy/moku.service) to have it restart by itself.
+2. Open Plans in the sidebar and connect ChatGPT.
+3. Check the project's crew: it needs an implementer, and a reviewer or security agent.
+4. Set the night engine variables from `.env.example`.
+5. Run `pnpm night`. On a server, follow [docs/deploy.md](docs/deploy.md).
 
-Scout reads the issue, Fixer changes the code, Judge runs the checks, Reviewer reads the diff and Clerk opens the PR. Omega runs the steps and saves after each one, so a killed night continues where it stopped. Moku never merges.
+The main agent reads the issue, the implementer changes the code, Judge runs the checks, every reviewer and security agent reads the diff, and Clerk opens the PR. Judge and Clerk are plain code, so no agent can skip a check. Omega runs the steps and saves after each one, so a killed night continues where it stopped. Moku never merges.
 
 ## Scripts
 

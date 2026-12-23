@@ -1,14 +1,10 @@
 import { z } from "zod";
 import { providers } from "@/modules/accounts/contract";
-import { cancelLogin, connectAccount } from "@/modules/accounts/server";
+import { cancelLogin, startLogin } from "@/modules/accounts/server";
 import { route } from "@/shared/server";
 
 const params = z.object({ provider: z.enum(providers) });
 
-export const POST = route({ params }, async ({ params }) =>
-  connectAccount(params.provider),
-);
+export const POST = route({ params }, async () => startLogin());
 
-export const DELETE = route({ params }, async ({ params }) => {
-  if (params.provider === "chatgpt") cancelLogin();
-});
+export const DELETE = route({ params }, async () => cancelLogin());

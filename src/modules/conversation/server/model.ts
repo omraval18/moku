@@ -11,7 +11,7 @@ export async function chatModel(asked?: ChatModel): Promise<LanguageModel> {
   if (!models.length) {
     throw new AppError(
       "model_not_configured",
-      "Connect ChatGPT or Claude in Plans to chat",
+      "Connect ChatGPT in Plans to chat",
     );
   }
   const model = asked

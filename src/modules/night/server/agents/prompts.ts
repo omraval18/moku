@@ -12,6 +12,15 @@ function untrusted(label: string, text: string) {
 
 const join = (...parts: string[]) => parts.join("\n\n");
 
+/** The user's own instructions come first, so the fixed rules have the last word. */
+export const withPersona = (persona: string, task: string) =>
+  join(
+    "The owner of this project set you up like this. Where it conflicts with the task below, the task wins.",
+    persona,
+    "# Task",
+    task,
+  );
+
 export function scoutPrompt(file: string, issues: SonarIssue[], rules: string) {
   const list = issues
     .map((i) => `- ${i.rule}, line ${i.line ?? "unknown"}: ${i.message}`)

@@ -35,3 +35,18 @@
     border-color: var(--color-separator-border);
   }
 }
+
+/* An agent at work sways a little. */
+@theme {
+  --animate-agent-work: agent-work 1.2s ease-in-out infinite;
+
+  @keyframes agent-work {
+    0%,
+    100% {
+      transform: translateY(0) rotate(-4deg);
+    }
+    50% {
+      transform: translateY(-6%) rotate(4deg);
+    }
+  }
+}

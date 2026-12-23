@@ -62,7 +62,7 @@ export function TaskScreen() {
         key={task.id}
         taskId={task.id}
         isLive={task.state === "running"}
-        projectName={project.name}
+        project={project}
         empty={<ProjectHero project={project} />}
       />
     </Screen>
