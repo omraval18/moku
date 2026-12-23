@@ -45,7 +45,7 @@ async function fillStore(files: Record<string, string>) {
   const store = `--git-dir=${storeOf(project.id)}`;
   // Without the first commit, as Moku downloads it.
   await git(store, "fetch", "-q", "--depth=1", url, "HEAD");
-  vi.mocked(gitFor).mockResolvedValue({ url, run: git });
+  vi.mocked(gitFor).mockResolvedValue({ url, run: git, ask: git });
   vi.mocked(codeFor).mockResolvedValue({ commit, branch: "main" } as never);
   return source;
 }

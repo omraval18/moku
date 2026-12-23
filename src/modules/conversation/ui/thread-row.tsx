@@ -42,7 +42,7 @@ export function ThreadRow({
         <span className="truncate text-body-2-regular text-text-secondary">
           {task}
         </span>
-        <span className="truncate text-caption-1-medium text-text-tertiary">
+        <span className="truncate text-caption-1-medium text-text-secondary">
           {nowOf(thread)}
         </span>
       </span>

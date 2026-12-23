@@ -1,3 +1,5 @@
+import "./shutdown";
+
 export { deleteConversation } from "./delete";
 export { listMessages } from "./history";
 export { isWriting } from "./lanes";

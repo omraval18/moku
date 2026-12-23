@@ -19,7 +19,7 @@ function tookOf({ parts, metadata }: MokuMessage) {
     return null;
   }
   return (
-    <p className="text-caption-1-medium text-text-tertiary">
+    <p className="text-caption-1-medium text-text-secondary">
       Worked for {durationOf(metadata.createdAt, metadata.endedAt)}
     </p>
   );

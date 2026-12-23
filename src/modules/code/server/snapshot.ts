@@ -41,9 +41,9 @@ const keptMs = 60 * 60_000;
 export async function takeSnapshot({ id, repo }: Project): Promise<Snapshot> {
   const base = path.join(workRoot(), "code", id);
   const store = storeOf(id);
-  const { run, url } = await gitFor(repo);
+  const { run, ask, url } = await gitFor(repo);
 
-  const head = await run("ls-remote", "--symref", url, "HEAD");
+  const head = await ask("ls-remote", "--symref", url, "HEAD");
   const branch = head.match(/^ref: refs\/heads\/(\S+)\s+HEAD$/m)?.[1];
   const commit = head.match(/^([0-9a-f]{40,64})\s+HEAD$/m)?.[1];
   if (!branch || !commit) throw new Error("The repo is empty");

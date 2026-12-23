@@ -70,7 +70,10 @@ export async function stopThread(taskId: string, threadId: string) {
 export function workingTasks() {
   const tasks = new Map<string, AgentTag>();
   for (const own of runs.values()) {
-    for (const { taskId, agent } of own) tasks.set(taskId, agent);
+    for (const { taskId, agent } of own) {
+      // The first one works, the others may still wait.
+      if (!tasks.has(taskId)) tasks.set(taskId, agent);
+    }
   }
   return tasks;
 }

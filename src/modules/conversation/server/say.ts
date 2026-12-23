@@ -47,8 +47,14 @@ export async function* say(call: Call): AsyncGenerator<Said> {
   });
   const running = new Map<string, Step>();
   let thinking = "";
+  /** Two texts in a row are two paragraphs. */
+  let isAfterText = false;
   for await (const part of stream) {
     switch (part.type) {
+      case "text-start":
+        if (isAfterText) yield { type: "text", delta: "\n\n" };
+        isAfterText = true;
+        break;
       case "text-delta":
         yield { type: "text", delta: part.text };
         break;
@@ -63,6 +69,7 @@ export async function* say(call: Call): AsyncGenerator<Said> {
         break;
       }
       case "tool-call": {
+        isAfterText = false;
         const step = startStep(part.toolName, part.input as object as never);
         running.set(part.toolCallId, step);
         yield { type: "step", id: part.toolCallId, step };

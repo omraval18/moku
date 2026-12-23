@@ -5,10 +5,14 @@ import { repoToken } from "@/modules/github/server";
 
 const exec = promisify(execFile);
 
-async function run(env: NodeJS.ProcessEnv, args: string[]) {
+async function run(
+  env: NodeJS.ProcessEnv,
+  args: string[],
+  timeout = 5 * 60_000,
+) {
   const { stdout } = await exec("git", args, {
     env,
-    timeout: 5 * 60_000,
+    timeout,
     maxBuffer: 64 * 1024 * 1024,
   });
   return stdout.trim();
@@ -23,6 +27,11 @@ export async function gitFor(repo: string) {
   return {
     url: `https://github.com/${repo}.git`,
     run: (...args: string[]) => run(env, args),
+    /** For a short question. A connection that hangs gets a second try. */
+    ask: (...args: string[]) => {
+      const ask = () => run(env, args, 12_000);
+      return ask().catch(ask);
+    },
   };
 }
 

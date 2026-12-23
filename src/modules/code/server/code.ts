@@ -3,6 +3,7 @@ import type { Project } from "@/modules/projects/contract";
 import type { ProjectCode } from "../contract";
 import { type Snapshot, takeSnapshot } from "./snapshot";
 
+type GitError = Error & { stderr?: string; killed?: boolean };
 type Entry = {
   snapshot?: Snapshot;
   failure?: string;
@@ -32,7 +33,9 @@ export function refreshCode(project: Project): Promise<void> {
       },
       (error) => {
         console.error(`No code of ${project.repo}:`, summaryOf(error));
-        entry.failure = `Moku can't open ${project.repo}. Check the name. If the repo is private, connect GitHub in Settings and give Moku access to it.`;
+        entry.failure = isOffline(error)
+          ? "GitHub did not answer. Try again in a moment."
+          : `Moku can't open ${project.repo}. Check the name. If the repo is private, connect GitHub in Settings and give Moku access to it.`;
       },
     )
     .finally(() => {
@@ -76,6 +79,10 @@ export async function codeFor(project: Project): Promise<Snapshot | null> {
   return entries.get(project.id)?.snapshot ?? null;
 }
 
+/** A repo that is gone or private gives another answer. */
+const isOffline = ({ killed, stderr = "" }: GitError) =>
+  killed || /resolve host|connect to|timed out|SSL|HTTP 5/i.test(stderr);
+
 /** Git's own words, without the command, which only repeats the address. */
-const summaryOf = (error: Error & { stderr?: string }) =>
+const summaryOf = (error: GitError) =>
   (error.stderr || error.message).trim().slice(0, 300);

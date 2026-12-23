@@ -19,7 +19,7 @@ export function Elapsed({ thread }: { thread: Thread }) {
   const end = isCounting ? now : endedAt;
   if (state === "queued" || !end) return null;
   return (
-    <span className="shrink-0 text-caption-1-medium text-text-tertiary tabular-nums">
+    <span className="shrink-0 text-caption-1-medium text-text-secondary tabular-nums">
       {durationOf(startedAt, end)}
     </span>
   );

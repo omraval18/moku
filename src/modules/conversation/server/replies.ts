@@ -21,8 +21,8 @@ type Stream = ReadableStream<UIMessageChunk>;
 const replies = alive("replies", () => new Map<string, Reply>());
 
 /**
- * Runs one reply per conversation (a task or a thread), whether or not a page still listens. Asking the
- * same question again joins the reply that is already running.
+ * Runs one reply per conversation (a task or a thread), whether or not a page
+ * still listens. Asking the same question again joins the running reply.
  */
 export async function startReply(
   id: string,
@@ -35,6 +35,9 @@ export async function startReply(
       throw new AppError("conflict", "The crew is still writing a reply");
     }
     await other.ended.promise;
+  }
+  if (server.isStopping) {
+    throw new AppError("internal", "Moku is restarting. Try again.");
   }
   const reply: Reply = {
     questionId,
@@ -76,6 +79,14 @@ export function preemptReport(id: string) {
 
 export const reportMark = "report-";
 export const preempted = "preempted";
+
+const server = alive("server", () => ({ isStopping: false }));
+
+/** For the end of the server: stops every reply and takes no new one. */
+export function stopReplies() {
+  server.isStopping = true;
+  for (const { stopping } of replies.values()) stopping.abort();
+}
 
 /** Stops the agents and waits until what they wrote is saved. */
 export async function stopReply(id: string): Promise<void> {
