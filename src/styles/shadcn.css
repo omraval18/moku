@@ -11,7 +11,7 @@
   --color-primary-foreground: var(--color-text-white);
   --color-secondary: var(--color-background-secondary-default);
   --color-secondary-foreground: var(--color-text-primary);
-  --color-muted: var(--color-background-secondary-default);
+  --color-muted: var(--color-background-tertiary-default);
   --color-muted-foreground: var(--color-text-secondary);
   --color-accent: var(--color-background-secondary-hover);
   --color-accent-foreground: var(--color-text-primary);
@@ -19,4 +19,12 @@
   --color-border: var(--color-border-button-default);
   --color-input: var(--color-border-button-default);
   --color-ring: var(--color-border-focus-ring);
+  --color-sidebar: var(--color-background-secondary-default);
+  --color-sidebar-foreground: var(--color-text-primary);
+  --color-sidebar-primary: var(--color-accent-500);
+  --color-sidebar-primary-foreground: var(--color-text-white);
+  --color-sidebar-accent: var(--color-background-secondary-hover);
+  --color-sidebar-accent-foreground: var(--color-text-primary);
+  --color-sidebar-border: var(--color-separator-border);
+  --color-sidebar-ring: var(--color-border-focus-ring);
 }

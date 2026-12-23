@@ -1,0 +1,27 @@
+@import "../styles/globals.css";
+@source "../../node_modules/streamdown/dist/*.js";
+
+/* Vendored shadcn files read a few names as plain variables. `@theme inline`
+ * only makes utilities from them, so they are declared here as well. */
+:root,
+.dark {
+  --radius: 0.75rem;
+  --font-mono-source: ui-monospace;
+  --foreground: var(--color-text-primary);
+  --secondary: var(--color-background-secondary-default);
+  --popover: var(--color-background-primary-default);
+  --popover-foreground: var(--color-text-primary);
+  --border: var(--color-border-button-default);
+}
+
+/* Small secondary text needs 4.5:1 on the dark panels; neutral-500 gives 3.8. */
+.dark {
+  --color-text-secondary: #8f8f8f;
+}
+
+/* shadcn components expect borders to have a theme colour by default. */
+@layer base {
+  * {
+    border-color: var(--color-separator-border);
+  }
+}

@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Moku
 
-## Getting Started
+Moku fixes SonarQube issues on GitHub repos overnight and leaves checked PRs for the morning. You work from an inbox of tasks. Each task is a conversation about one project.
 
-First, run the development server:
+## Status
+
+The workspace UI and its API work now. The night engine, which reads SonarQube, writes fixes and opens PRs, is not built yet. Chat has no tools, so it cannot read a repo or change code. The seeded projects and tasks are sample data.
+
+There is no sign-in yet. Run Moku locally, not on a public URL.
+
+## Setup
+
+You need Node 24 or later and pnpm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env.local   # add AI_GATEWAY_API_KEY to use chat
+pnpm seed                    # optional sample data
+pnpm dev                     # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Everything except sending a message works without a key.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Needed | Purpose |
+| --- | --- | --- |
+| `AI_GATEWAY_API_KEY` | For chat | Vercel AI Gateway key. `VERCEL_OIDC_TOKEN` also works. |
+| `MOKU_MODEL` | No | Gateway model id. Default: `anthropic/claude-opus-5.6`. |
+| `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the dev server |
+| `pnpm build`, `pnpm start` | Build and run for production |
+| `pnpm test` | Run the tests |
+| `pnpm typecheck`, `pnpm lint` | Check types and style |
+| `pnpm format` | Fix style |
+| `pnpm seed` | Write sample data. Add `--force` to replace existing data. |
 
-To learn more about Next.js, take a look at the following resources:
+## Structure
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Code lives in modules (`projects`, `tasks`, `conversation`), each with a contract, a server side and a UI. [docs/architecture.md](docs/architecture.md) has the rules and the API table. Data is stored as JSON files, so run one server process per data folder.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## AI tools used
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Claude: the spec, logo, avatars and landing page.
+- Claude Code: the code in this repo.

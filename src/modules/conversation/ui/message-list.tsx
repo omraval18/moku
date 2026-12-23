@@ -1,0 +1,72 @@
+"use client";
+
+import { ArrowDownIcon } from "lucide-react";
+import { type ReactNode, useEffect, useEffectEvent } from "react";
+import { Button } from "@/components/ui/button";
+import type { MokuMessage } from "../contract";
+import { Message } from "./message";
+import { useStickToBottom } from "./use-stick-to-bottom";
+
+export function MessageList({
+  messages,
+  isWaiting,
+  isBusy,
+  children,
+}: {
+  messages: MokuMessage[];
+  isWaiting: boolean;
+  isBusy: boolean;
+  /** Follows the last message, e.g. an error. */
+  children?: ReactNode;
+}) {
+  const { scrollerRef, contentRef, onScroll, isStuck, scrollToEnd } =
+    useStickToBottom();
+  const onSent = useEffectEvent(scrollToEnd);
+
+  useEffect(() => {
+    if (isWaiting) onSent();
+  }, [isWaiting]);
+
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div
+        ref={scrollerRef}
+        onScroll={onScroll}
+        className="h-full overflow-y-auto overscroll-contain px-4 [scrollbar-width:thin]"
+      >
+        <div
+          ref={contentRef}
+          role="log"
+          aria-label="Conversation"
+          aria-busy={isBusy}
+          className="mx-auto flex max-w-180 flex-col gap-5 pt-4 pb-6"
+        >
+          {messages.map((message, index) => (
+            <Message
+              key={message.id}
+              message={message}
+              isStreaming={isBusy && index === messages.length - 1}
+            />
+          ))}
+          {isWaiting && (
+            <p className="agent-progress-loading-text self-start text-body-medium">
+              Thinking…
+            </p>
+          )}
+          {children}
+        </div>
+      </div>
+      {!isStuck && (
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Jump to latest"
+          className="absolute inset-x-0 bottom-2 mx-auto rounded-full bg-popover! shadow-lg"
+          onClick={scrollToEnd}
+        >
+          <ArrowDownIcon />
+        </Button>
+      )}
+    </div>
+  );
+}

@@ -21,7 +21,7 @@ src/
 - `contract.ts` imports no other layer. `ui` never imports `server`.
 - Routes parse input with the contract, call one service function, and return `{ data }` or `{ error }`.
 - One component or one job per file. Split a file before it passes about 150 lines.
-- BoardUI components first, shadcn (`components/ui`) only for what BoardUI free does not ship.
+- Build UI from shadcn primitives (`components/ui`). BoardUI supplies the tokens, type scale and motion, and a component only where shadcn has none. This overrides the BoardUI-first rule in `AGENTS.md`.
 
 ## API v1
 

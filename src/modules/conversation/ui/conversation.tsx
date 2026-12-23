@@ -1,0 +1,81 @@
+"use client";
+
+import { type ReactNode, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Notice } from "@/shared/ui/notice";
+import { useConversation, useSendMessage } from "../client";
+import { Composer } from "./composer";
+import { MessageList } from "./message-list";
+import { ReplyError } from "./reply-error";
+
+type Props = {
+  taskId: string;
+  isLive: boolean;
+  projectName: string;
+  /** Shown until the first message. */
+  empty: ReactNode;
+};
+
+export function Conversation({ taskId, isLive, projectName, empty }: Props) {
+  const [draft, setDraft] = useState("");
+  const send = useSendMessage();
+  const { messages, error, loadError, ...chat } = useConversation(
+    taskId,
+    isLive,
+  );
+
+  const body = () => {
+    if (loadError) {
+      return (
+        <Notice
+          title="Can't load this conversation"
+          description={loadError.message}
+          action={{ label: "Try again", onClick: () => chat.reload() }}
+        />
+      );
+    }
+    if (chat.isLoading) return <ConversationSkeleton />;
+    if (messages.length === 0) return empty;
+    return (
+      <MessageList
+        messages={messages}
+        isWaiting={chat.isWaiting}
+        isBusy={chat.isBusy}
+      >
+        {error && <ReplyError error={error} onRetry={chat.retry} />}
+      </MessageList>
+    );
+  };
+
+  return (
+    <>
+      {body()}
+      <div className="mx-auto w-full max-w-188 p-2 pt-0">
+        <Composer
+          placeholder={`Message Moku about ${projectName}`}
+          value={draft}
+          onChange={setDraft}
+          onStop={chat.isBusy ? chat.stop : undefined}
+          onSubmit={(text) => {
+            setDraft("");
+            send(taskId, text);
+          }}
+        />
+      </div>
+    </>
+  );
+}
+
+function ConversationSkeleton() {
+  return (
+    <output
+      aria-label="Loading conversation"
+      className="mx-auto flex w-full max-w-188 flex-1 flex-col gap-3 p-4"
+    >
+      <Skeleton className="mb-3 h-9 w-2/5 self-end rounded-2xl" />
+      <Skeleton className="h-4 w-11/12" />
+      <Skeleton className="h-4 w-4/5" />
+      <Skeleton className="h-4 w-3/5" />
+    </output>
+  );
+}
