@@ -1,6 +1,7 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { CrewCard } from "@/modules/agents/ui";
 import { SetupCard } from "@/modules/code/ui";
+import { ThreadsCard } from "@/modules/conversation/ui";
 import { PullsCard } from "@/modules/github/ui";
 import type { Project } from "@/modules/projects/contract";
 import { ProjectTile } from "@/modules/projects/ui";
@@ -17,9 +18,14 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
 export function DetailsPanel({
   project,
   task,
+  threadId,
+  onOpenThread,
 }: {
   project: Project;
   task?: Task;
+  /** The thread that is open. */
+  threadId?: string;
+  onOpenThread?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -38,6 +44,9 @@ export function DetailsPanel({
           <ExternalLinkIcon className="size-3 shrink-0" aria-hidden />
         </a>
       </div>
+      {task && (
+        <ThreadsCard taskId={task.id} openId={threadId} onOpen={onOpenThread} />
+      )}
       <FactCard>
         {task && task.state !== "idle" && (
           <FactRow label="State">

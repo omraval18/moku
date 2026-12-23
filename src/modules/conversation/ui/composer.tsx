@@ -17,6 +17,8 @@ import { useMentions } from "./use-mentions";
 type Props = {
   /** Its crew is what `@` suggests. */
   projectId: string;
+  /** Off in a thread, which talks to its one agent. */
+  canMention?: boolean;
   value: string;
   onChange: (value: string) => void;
   onSubmit: (text: string) => void;
@@ -30,6 +32,7 @@ type Props = {
 
 export function Composer({
   projectId,
+  canMention = true,
   value,
   onChange,
   onSubmit,
@@ -43,7 +46,12 @@ export function Composer({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const listId = useId();
   const { members } = useCrew(projectId);
-  const mentions = useMentions({ agents: members, value, onChange, inputRef });
+  const mentions = useMentions({
+    agents: canMention ? members : [],
+    value,
+    onChange,
+    inputRef,
+  });
   const isSuggesting = mentions.matches.length > 0;
   const text = value.trim();
   const canSend = text !== "" && !isDisabled;

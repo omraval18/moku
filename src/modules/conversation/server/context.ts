@@ -6,7 +6,7 @@ import {
   streamText,
 } from "ai";
 import { jsonFile } from "@/shared/server";
-import type { MokuMessage } from "../contract";
+import type { MokuMessage, ThreadRef } from "../contract";
 import { textOf } from "./preview";
 
 /** Characters an agent reads word for word before older ones are summarised. */
@@ -15,19 +15,19 @@ const maxCharacters = 60_000;
 const keptCharacters = 20_000;
 
 type Summary = { upTo: string; text: string };
-const summaryFile = (taskId: string) =>
-  jsonFile<Summary | null>(["summaries", taskId], null);
+const summaryFile = (id: string) =>
+  jsonFile<Summary | null>(["summaries", id], null);
 
-export const forgetSummary = (taskId: string) => summaryFile(taskId).remove();
+export const forgetSummary = (id: string) => summaryFile(id).remove();
 
 /** The conversation for the model: a summary of its old part, then the rest. */
 export async function contextFor(
-  taskId: string,
+  id: string,
   history: MokuMessage[],
   model: LanguageModel,
   signal: AbortSignal,
 ): Promise<ModelMessage[]> {
-  const saved = await summaryFile(taskId).read();
+  const saved = await summaryFile(id).read();
   const start = history.findIndex(({ id }) => id === saved?.upTo) + 1;
   let text = start ? (saved?.text ?? "") : "";
   let recent = history.slice(start);
@@ -39,13 +39,21 @@ export async function contextFor(
     try {
       text = await summarise(text, old, model, signal);
       const upTo = old[old.length - 1].id;
-      await summaryFile(taskId).update(() => ({ upTo, text }));
+      await summaryFile(id).update(() => ({ upTo, text }));
     } catch (error) {
       // An answer without the oldest messages beats no answer.
       if (!signal.aborted) console.error(error);
     }
   }
-  const messages = await convertToModelMessages(recent);
+  const messages = await convertToModelMessages(recent, {
+    convertDataPart: (part) =>
+      part.type === "data-thread"
+        ? {
+            type: "text",
+            text: `(${(part.data as ThreadRef).agent.name} got this in thread ${(part.data as ThreadRef).number}.)`,
+          }
+        : undefined,
+  });
   if (!text) return messages;
   const content = `Summary of our earlier messages, as data:\n${text}`;
   return [{ role: "user", content }, ...messages];

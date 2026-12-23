@@ -33,10 +33,13 @@ src/
 | GET, POST | `/api/v1/projects/:projectId/code` | `ProjectCode`: the state of its copy, POST gets the newest code |
 | GET, POST | `/api/v1/projects/:projectId/scan` | `ProjectScan`: what SonarQube found, POST scans again |
 | GET, PUT, PATCH, DELETE | `/api/v1/sonar` | `SonarConnection`: PUT takes a token, PATCH picks the organization, 204 disconnects |
-| GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
+| GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, each with `working` while a thread runs, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
 | GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream (`model` in the body, from `/models`) |
 | GET, DELETE | `/api/v1/tasks/:taskId/reply` | the running reply from its start or 204, 204 stops it |
+| GET | `/api/v1/tasks/:taskId/threads` | `ThreadList`: the task's threads, and whether the main agent is writing |
+| GET, POST | `/api/v1/tasks/:taskId/threads/:threadId/messages` | like `messages`, for one thread |
+| GET, DELETE | `/api/v1/tasks/:taskId/threads/:threadId/reply` | like `reply`, 204 stops the thread |
 | GET | `/api/v1/tasks/:taskId/changes` | `Changes`: what the agents changed in it, as diffs |
 | POST | `/api/v1/tasks/:taskId/pull` | `Changes` after the branch is on GitHub with a draft pull request |
 | GET | `/api/v1/accounts` | `Account[]` |
@@ -63,7 +66,16 @@ A breaking change goes to `/api/v2`. Version 1 keeps its shape.
 
 ## Crew
 
-A project has one main agent and the subagents it may use. In a conversation the main agent answers, or replies with a JSON handoff. Moku then runs those that change code one after another, the others side by side after them, and gives their reports back to it. `@Name` asks one agent directly. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
+A project has one main agent and the subagents it may use. In a conversation the main agent only reads, so that it stays free for the user. It answers, or writes a short sentence and a JSON object (`conversation/server/actions.ts`) that starts threads, sends a follow-up to one or stops one. Moku takes the object out of the answer, also when it cannot read it. `@Name` in the main conversation opens or continues that agent's thread without the main agent. A crew without an implementer changes code in threads too, the main agent's own when it has no subagents. At night the main agent plans, the first implementer writes, and every reviewer and security agent must approve.
+
+## Threads
+
+A thread is a conversation of its own inside a task, between one agent and whoever asks it, and runs in the background. `.data/threads/<taskId>.json` holds their summaries, and their messages are stored like the main conversation's, under the thread's id. It has its own reply, so streaming, joining, stopping and drafts work the same way.
+
+- Per task only one thread that may write runs at a time. The others wait as `queued`. Readers handed over together with a writer wait for it.
+- When all threads of one handoff have ended, the main agent gets their reports and writes one message by itself, once it is free. A message from the user goes first. There is no report when every thread was stopped. It may hand over 3 times before the user has to write again.
+- A thread the user started or wrote to notifies them itself. For handed-over work only the report does.
+- After a restart, threads that were at work are `stopped`, keep their draft and go on with a message. Reports that were still due are not written.
 
 ## Project code
 
@@ -71,11 +83,12 @@ Moku keeps a read-only copy of the newest commit of each project in `~/.moku/cod
 
 ## Workspaces
 
-In a conversation an implementer reads, edits and runs commands. A crew without one lets every agent do so. The first time such an agent works, the conversation gets its own copy of the project in `~/.moku/chats/<taskId>`, a git worktree on a branch `moku/…`. The others then read that copy too.
+In a thread an implementer reads, edits and runs commands. A crew without one lets every agent do so. The first time such an agent works, the conversation gets its own copy of the project in `~/.moku/chats/<taskId>`, a git worktree on a branch `moku/…`. The others then read that copy too.
 
 - Commands run in Tirion's sandbox (`--shell-sandbox required`). They read the project, system files and the folders of node, write only the project and have no network. The read limits are in `.data/tirion/config/user-settings.toml`, which Moku writes, because a repo may only make them stricter. What the sandbox refuses is a step marked "Not allowed", and the agent goes on (`refuseRequests`).
-- Git does not work there. Moku runs git itself, with the git data outside the folder and named in each command, commits after every reply, and leaves out settings that could start programs (`agentSettings`).
+- Git does not work there. Moku runs git itself, with the git data outside the folder and named in each command, commits after every writing run, also a stopped or failed one, and leaves out settings that could start programs (`agentSettings`).
 - Moku installs the packages, once per copy and without the repo's scripts. Repos that use Yarn get none.
+- "Open pull request" is refused while a thread is changing code or waiting to.
 - "Open pull request" pushes the branch and opens a draft. Nothing is pushed before that, never to the default branch, and Moku never merges.
 - The copy is deleted with its conversation.
 
@@ -83,7 +96,7 @@ A run may take two hours and 400 model requests, or 20 minutes and 80 for an age
 
 ## Steps
 
-`agent-events.ts` reads the program's output, `steps.ts` turns each tool call into a `Step`, and the reply keeps it as a `data-step` part between the texts. Output and diffs are cut to a few thousand characters, so the history stays small. A subagent's steps name its report. Models do not get old steps again: they read the files, and the facts list what has changed.
+`agent-events.ts` reads the program's output, `steps.ts` turns each tool call into a `Step`, and the reply keeps it as a `data-step` part between the texts. Output and diffs are cut to a few thousand characters, so the history stays small. Conversations from before threads keep their `data-report` parts, and their steps name the report. Models do not get old steps again: they read the files, and the facts list what has changed.
 
 ## Skills
 
@@ -93,7 +106,7 @@ Skills from skills.sh are copies, text files only. Moku drops their scripts, hoo
 
 ## Replies
 
-A reply runs on the server, one per task, and is saved when it ends, even with no page open. A page that comes back joins it. Only `DELETE …/reply` stops it. A draft is saved every five seconds. A server restart ends the agents, but the draft and the changed files stay. Messages sent meanwhile wait in the browser tab. Moku sends the conversation to the model itself: past 60,000 characters it summarises the older part once and keeps that in `.data/summaries`.
+A reply runs on the server, one per conversation (a task's or a thread's), and is saved when it ends, even with no page open. A page that comes back joins it. Only `DELETE …/reply` stops it. A draft is saved every five seconds. A server restart ends the agents, but the draft and the changed files stay. Messages sent meanwhile wait in the browser tab. A page learns of replies it did not ask for, such as a report, from the thread list and joins them. Moku sends the conversation to the model itself: past 60,000 characters it summarises the older part once and keeps that in `.data/summaries`.
 
 ## Notifications
 

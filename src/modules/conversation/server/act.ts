@@ -1,24 +1,14 @@
 import "server-only";
 import type { ModelMessage } from "ai";
 import type { CrewMember } from "@/modules/agents/server";
-import type { ChatModel, Report, Step, Working } from "../contract";
+import type { ChatModel, Step } from "../contract";
 import { type Said, say } from "./say";
 import type { Workplace } from "./workplace";
 
-/** One question and everything its agents need to work on it. */
-export type Turn = {
-  main: CrewMember;
-  subagents: CrewMember[];
-  /** Agents the user named with `@`. */
-  mentioned: CrewMember[];
+type Turn = {
   place: Workplace;
-  messages: ModelMessage[];
   model?: ChatModel;
   signal: AbortSignal;
-  onText: (delta: string) => void;
-  onStep: (id: string, step: Step) => void;
-  onWorking: (working: Working) => void;
-  onReport: (id: string, report: Report) => void;
 };
 
 /** Works with the project's files. What a writer changes is always saved. */
@@ -26,10 +16,10 @@ export async function* act(
   { place, model, signal }: Turn,
   agent: CrewMember,
   messages: ModelMessage[],
-  rules = "",
-  isSummary = false,
+  rules: string,
+  mayWrite: boolean,
 ): AsyncGenerator<Said> {
-  const canWrite = !isSummary && (await place.openFor(agent));
+  const canWrite = mayWrite && (await place.openFor(agent));
   if (canWrite) yield* prepare(place, signal);
   const facts = await place.facts(agent, canWrite);
   const instructions = [agent.persona, facts, rules].filter(Boolean);

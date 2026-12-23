@@ -4,9 +4,11 @@ import { memo } from "react";
 import { AgentAvatar } from "@/modules/agents/ui";
 import type { MokuMessage } from "../contract";
 import { blocksOf } from "./blocks";
+import { durationOf } from "./duration";
 import { Markdown } from "./markdown";
 import { ReportCard } from "./report-card";
 import { StepList } from "./step-list";
+import { ThreadCard } from "./thread-card";
 
 const textOf = ({ parts }: MokuMessage) =>
   parts.flatMap((part) => (part.type === "text" ? part.text : [])).join("\n\n");
@@ -16,39 +18,42 @@ function tookOf({ parts, metadata }: MokuMessage) {
   if (!metadata?.endedAt || !parts.some((p) => p.type === "data-step")) {
     return null;
   }
-  const { createdAt, endedAt } = metadata;
-  const seconds = Math.round(
-    (Date.parse(endedAt) - Date.parse(createdAt)) / 1000,
-  );
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor(seconds / 60) % 60;
-  const words = [
-    hours && `${hours}h`,
-    minutes && `${minutes}m`,
-    !hours && `${seconds % 60}s`,
-  ];
   return (
     <p className="text-caption-1-medium text-text-tertiary">
-      Worked for {words.filter(Boolean).join(" ")}
+      Worked for {durationOf(metadata.createdAt, metadata.endedAt)}
     </p>
   );
 }
 
+/** The user's words, or what an agent asked for in a thread. */
+function Question({ message }: { message: MokuMessage }) {
+  const asker = message.metadata?.agent;
+  return (
+    <div className="flex max-w-[85%] flex-col items-end gap-1 self-end">
+      {asker && (
+        <p className="flex items-center gap-1.5 text-caption-1-medium text-text-secondary">
+          <AgentAvatar avatar={asker.avatar} className="size-4" />
+          {asker.name} asked
+        </p>
+      )}
+      <div className="wrap-anywhere max-w-full whitespace-pre-wrap rounded-2xl bg-background-tertiary-default px-3.5 py-2 text-body-regular text-text-primary">
+        {!asker && <span className="sr-only">You: </span>}
+        {textOf(message)}
+      </div>
+    </div>
+  );
+}
+
 export const Message = memo(function Message({
+  taskId,
   message,
   isStreaming,
 }: {
+  taskId: string;
   message: MokuMessage;
   isStreaming: boolean;
 }) {
-  if (message.role === "user") {
-    return (
-      <div className="wrap-anywhere max-w-[85%] self-end whitespace-pre-wrap rounded-2xl bg-background-tertiary-default px-3.5 py-2 text-body-regular text-text-primary">
-        <span className="sr-only">You: </span>
-        {textOf(message)}
-      </div>
-    );
-  }
+  if (message.role === "user") return <Question message={message} />;
 
   const agent = message.metadata?.agent;
   const blocks = blocksOf(message);
@@ -75,6 +80,14 @@ export const Message = memo(function Message({
           case "steps":
             return (
               <StepList key={block.key} items={block.items} isLive={isLast} />
+            );
+          case "thread":
+            return (
+              <ThreadCard
+                key={`thread-${block.key}`}
+                taskId={taskId}
+                handed={block.thread}
+              />
             );
           case "report":
             return (

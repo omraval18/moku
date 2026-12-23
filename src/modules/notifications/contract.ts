@@ -73,4 +73,5 @@ export type NotificationEvent =
   | { type: "news"; item: Notification; unread: Unread }
   | { type: "changed" };
 
-export const replyKey = (taskId: string) => `reply:${taskId}`;
+/** A task's conversation, or one of its threads. */
+export const replyKey = (id: string) => `reply:${id}`;

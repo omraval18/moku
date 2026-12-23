@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { AgentTag } from "@/modules/agents/contract";
 
 /** `idle` is a plain conversation. The rest are the states of a night job. */
 export const taskStates = [
@@ -61,7 +62,10 @@ export const listTasksSchema = z.object({
   projectId: z.string().optional(),
 });
 
-export type Task = z.infer<typeof taskSchema>;
+export type Task = z.infer<typeof taskSchema> & {
+  /** An agent at work on it in the background. Not stored. */
+  working?: AgentTag;
+};
 export type TaskState = Task["state"];
 export type Job = z.infer<typeof jobSchema>;
 export type JobStep = (typeof jobSteps)[number];

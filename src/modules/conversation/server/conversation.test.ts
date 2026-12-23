@@ -10,8 +10,10 @@ import {
   deleteConversation,
   joinReply,
   listMessages,
+  listThreads,
   sendMessage,
   stopReply,
+  stopThread,
 } from ".";
 import { chatModel } from "./model";
 import { textOf } from "./preview";
@@ -233,4 +235,85 @@ test("deleting a task mid-reply leaves no messages behind", async () => {
   await response.text().catch(() => {});
   const folder = path.join(process.env.MOKU_DATA_DIR as string, "messages");
   expect(await readdir(folder)).toEqual([]);
+});
+
+/** Answers by who is asked. A held agent stays at work until released. */
+function crew(main: string) {
+  const hold = Promise.withResolvers<void>();
+  const calls: string[] = [];
+  const model = new MockLanguageModelV4({
+    doStream: async ({ prompt, abortSignal }) => {
+      const isFixer = JSON.stringify(prompt).includes("You are Fixer");
+      calls.push(isFixer ? "Fixer" : "main");
+      const delta = isFixer ? "Fixed." : main;
+      const stream = new ReadableStream<Chunk>({
+        async start(controller) {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          if (isFixer) {
+            await Promise.race([
+              hold.promise,
+              new Promise((r) => abortSignal?.addEventListener("abort", r)),
+            ]);
+          }
+          controller.enqueue({ type: "text-start", id: "t" });
+          controller.enqueue({ type: "text-delta", id: "t", delta });
+          controller.enqueue({ type: "text-end", id: "t" });
+          controller.enqueue({
+            type: "finish",
+            finishReason: { unified: "stop", raw: undefined },
+            usage,
+          });
+          controller.close();
+        },
+      });
+      return { stream };
+    },
+  });
+  vi.mocked(chatModel).mockResolvedValue(model);
+  return { calls, release: () => hold.resolve() };
+}
+
+const handOver =
+  'Fixer is on it. {"handoffs":[{"agent":"Fixer","task":"Fix it"}]}';
+const states = async () =>
+  (await listThreads(taskId)).threads.map(({ state }) => state);
+
+test("the main reply ends while the thread still works", async () => {
+  const { release } = crew(handOver);
+  await (await ask("q1")).text();
+  expect((await texts())[1]).toBe("Fixer is on it. ");
+  expect((await listThreads(taskId)).isReplying).toBe(false);
+  await vi.waitFor(async () => expect(await states()).toEqual(["working"]));
+  const { threads } = await listThreads(taskId);
+  await stopThread(taskId, threads[0].id);
+  expect(await states()).toEqual(["stopped"]);
+  release();
+  // Stopped by the user, so the main agent has nothing to report.
+  expect(await texts()).toHaveLength(2);
+});
+
+test("two writers never work at the same time", async () => {
+  const { calls, release } = crew("unused");
+  await (await ask("q1", "@Fixer one")).text();
+  await (await ask("q2", "@Fixer two")).text();
+  await vi.waitFor(async () =>
+    expect(await states()).toEqual(["working", "queued"]),
+  );
+  expect(calls).toEqual(["Fixer"]);
+  release();
+  await vi.waitFor(async () =>
+    expect(await states()).toEqual(["done", "done"]),
+  );
+});
+
+test("one report per handoff, and no fourth round", async () => {
+  const { calls, release } = crew(handOver);
+  release();
+  await (await ask("q1")).text();
+  await vi.waitFor(async () => expect(await texts()).toHaveLength(5), 5_000);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(await texts()).toHaveLength(5);
+  expect(await states()).toEqual(["done", "done", "done"]);
+  expect(calls.filter((name) => name === "main")).toHaveLength(4);
+  expect((await texts()).at(-1)).not.toContain("handoffs");
 });

@@ -20,6 +20,8 @@ import { NotificationMedia } from "./notification-media";
 
 const none: Notification[] = [];
 const isVisible = () => document.visibilityState === "visible";
+/** With the query, which tells a thread from its conversation. */
+const here = () => window.location.pathname + window.location.search;
 
 /** Receives the news for the whole app. Mount it once. */
 export function NotificationListener() {
@@ -48,7 +50,7 @@ export function NotificationListener() {
     if (!isVisible()) return desktop.current?.offer(item);
     desktop.current?.shown(item);
     // They watched it happen, so it is not news.
-    if (item.href === pathname) return remove(item.key);
+    if (item.href === here()) return remove(item.key);
     if (document.querySelector("[data-notifications-panel]")) return;
     toast(item.title, {
       id: item.key,
@@ -71,12 +73,10 @@ export function NotificationListener() {
 
   // Opening the page itself, from the inbox or a link, also counts as reading.
   const readHere = useEffectEvent(() => {
-    const here = items.filter(
-      ({ href, isRead }) => href === pathname && !isRead,
-    );
-    if (!here.length || !isVisible()) return;
-    for (const { key } of here) toast.dismiss(key);
-    read({ keys: here.map(({ key }) => key) });
+    const seen = items.filter(({ href, isRead }) => href === here() && !isRead);
+    if (!seen.length || !isVisible()) return;
+    for (const { key } of seen) toast.dismiss(key);
+    read({ keys: seen.map(({ key }) => key) });
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when either changes
   useEffect(readHere, [pathname, items]);

@@ -14,6 +14,7 @@ import type { Task } from "@/modules/tasks/contract";
 import type { ChatModel } from "../contract";
 import { planOf } from "./model";
 import { factsPrompt } from "./prompt";
+import { threadFacts } from "./thread-facts";
 
 export type Workplace = Awaited<ReturnType<typeof workplaceFor>>;
 
@@ -55,7 +56,10 @@ export async function workplaceFor(
     /** Nothing when the packages are there, or when the repo has none. */
     packages: () => preparePackages(task.id),
     async facts(agent: CrewMember, isWriter: boolean) {
-      const { files, pull } = await changesOf(task.id);
+      const [{ files, pull }, threads] = await Promise.all([
+        changesOf(task.id),
+        threadFacts(task.id),
+      ]);
       return factsPrompt({
         project,
         task,
@@ -66,10 +70,11 @@ export async function workplaceFor(
           removed,
         })),
         pull,
+        threads,
         isWriter,
-        writers: writers
-          .filter(({ id }) => id !== agent.id)
-          .map(({ name }) => name),
+        writers: writers.map(({ id, name }) =>
+          id === agent.id ? "You yourself" : name,
+        ),
       });
     },
     save: () => commitWork(task.id),

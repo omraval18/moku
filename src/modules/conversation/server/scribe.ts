@@ -1,5 +1,7 @@
 import type { UIMessageStreamWriter } from "ai";
-import type { MokuMessage, Report, Step, Working } from "../contract";
+import type { MokuMessage, Step, ThreadRef, Working } from "../contract";
+
+export type Scribe = ReturnType<typeof scribeFor>;
 
 /** Writes a turn into the reply, with texts and steps in the order they came. */
 export function scribeFor(writer: UIMessageStreamWriter<MokuMessage>) {
@@ -36,13 +38,13 @@ export function scribeFor(writer: UIMessageStreamWriter<MokuMessage>) {
       writer.write({ type: "text-delta", id: open, delta });
     },
     onStep(id: string, data: Step) {
-      if (!data.reportId) closeText();
+      closeText();
       put({ type: "data-step", id, data });
       writer.write({ type: "data-step", id, data });
     },
-    onReport(id: string, data: Report) {
+    onThread(data: ThreadRef) {
       closeText();
-      const part = { type: "data-report", id, data: { ...data } } as const;
+      const part = { type: "data-thread", id: data.id, data } as const;
       put(part);
       writer.write(part);
     },

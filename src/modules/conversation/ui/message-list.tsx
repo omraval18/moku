@@ -10,12 +10,15 @@ import { WorkingLine } from "./working-line";
 
 export function MessageList({
   taskId,
+  chatId,
   messages,
   isWaiting,
   isBusy,
   children,
 }: {
   taskId: string;
+  /** The task's conversation or a thread's. */
+  chatId: string;
   messages: MokuMessage[];
   isWaiting: boolean;
   isBusy: boolean;
@@ -50,12 +53,13 @@ export function MessageList({
           {messages.map((message, index) => (
             <Message
               key={message.id}
+              taskId={taskId}
               message={message}
               isStreaming={isBusy && index === messages.length - 1}
             />
           ))}
           {(isWaiting || (isBusy && !isWriting)) && (
-            <WorkingLine taskId={taskId} />
+            <WorkingLine chatId={chatId} />
           )}
           {children}
         </div>

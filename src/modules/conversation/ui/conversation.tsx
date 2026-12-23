@@ -3,29 +3,48 @@
 import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useCrew } from "@/modules/agents/client";
 import { ChangesBar } from "@/modules/code/ui";
 import { Notice } from "@/shared/ui/notice";
-import { useConversation, useSendMessage } from "../client";
+import {
+  useConversation,
+  useFreshChanges,
+  useSendMessage,
+  useStopThread,
+  useThreads,
+} from "../client";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
 import { QueuedMessages } from "./queued-messages";
 import { ReplyError } from "./reply-error";
+import { ThreadHeader } from "./thread-header";
+import { ThreadsBar } from "./threads-bar";
 
 type Props = {
   taskId: string;
   isLive: boolean;
   project: { id: string; name: string };
+  /** A thread of the task instead of its main conversation. */
+  threadId?: string;
   /** Shown until the first message. */
   empty: ReactNode;
 };
 
-export function Conversation({ taskId, isLive, project, empty }: Props) {
+export function Conversation(props: Props) {
+  const { taskId, threadId, isLive, project, empty } = props;
   const [draft, setDraft] = useState("");
   const send = useSendMessage();
   const { messages, error, loadError, ...chat } = useConversation(
-    taskId,
+    { taskId, threadId },
     isLive,
   );
+  const isWriting = useFreshChanges(taskId);
+  const stopThread = useStopThread(taskId);
+  const thread = useThreads(taskId).data?.threads.find(
+    ({ id }) => id === threadId,
+  );
+  const main = useCrew(project.id).members[0];
+  const canStop = chat.isBusy || Boolean(threadId && chat.isRemote);
 
   const body = () => {
     if (loadError) {
@@ -42,6 +61,7 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
     return (
       <MessageList
         taskId={taskId}
+        chatId={threadId ?? taskId}
         messages={messages}
         isWaiting={chat.isWaiting}
         isBusy={chat.isBusy}
@@ -63,6 +83,10 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
     );
   };
 
+  const stop = async () => {
+    await chat.stop();
+    if (threadId) await stopThread(threadId);
+  };
   const couldNotStop = () => {
     toast.error("Couldn't stop the reply", {
       description: "It may still be running. Try again.",
@@ -71,9 +95,17 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
 
   return (
     <>
+      {threadId && (
+        <ThreadHeader
+          taskId={taskId}
+          threadId={threadId}
+          projectId={project.id}
+        />
+      )}
       {body()}
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
-        <ChangesBar taskId={taskId} isBusy={chat.isBusy} />
+        {!threadId && <ThreadsBar taskId={taskId} />}
+        <ChangesBar taskId={taskId} isBusy={isWriting} />
         <QueuedMessages
           messages={chat.queued}
           isPaused={!chat.isBusy}
@@ -82,15 +114,19 @@ export function Conversation({ taskId, isLive, project, empty }: Props) {
         />
         <Composer
           projectId={project.id}
-          placeholder={`Message the crew about ${project.name}`}
+          canMention={!threadId}
+          placeholder={
+            threadId
+              ? `Message ${thread?.agent.name ?? "this agent"}`
+              : `Message ${main?.name ?? "the crew"} about ${project.name}`
+          }
           value={draft}
           onChange={setDraft}
-          onStop={
-            chat.isBusy ? () => chat.stop().catch(couldNotStop) : undefined
-          }
+          onStop={canStop ? () => stop().catch(couldNotStop) : undefined}
           onSubmit={(text) => {
             setDraft("");
-            send(taskId, text);
+            if (threadId) chat.send(text);
+            else send(taskId, text);
           }}
         />
       </div>

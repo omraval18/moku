@@ -1,34 +1,33 @@
 import "server-only";
-import { createUIMessageStream } from "ai";
-import { loadCrew } from "@/modules/agents/server";
-import { getProject } from "@/modules/projects/server";
-import { getTask } from "@/modules/tasks/server";
-import { AppError, newId } from "@/shared/server";
+import type { CrewMember } from "@/modules/agents/server";
 import type { MokuMessage } from "../contract";
-import { contextFor } from "./context";
-import { runTurn, speakerOf, tagOf } from "./crew-chat";
-import { mentionedIn } from "./handoff";
-import { saveDraft, saveReply, saveUserMessage } from "./history";
+import { mentionedIn } from "./actions";
+import { loadWork } from "./crew";
+import { startThreads } from "./dispatch";
+import { saveUserMessage } from "./history";
+import { mainStream, rounds } from "./main-reply";
 import type { SendMessage } from "./message-schema";
-import { tellSender } from "./news";
 import { textOf } from "./preview";
-import { startReply } from "./replies";
+import { preemptReport, startReply } from "./replies";
+import { replyStream } from "./reply";
+import { queueReport } from "./report";
 import { modelFor } from "./say";
-import { finished, scribeFor } from "./scribe";
-import { workplaceFor } from "./workplace";
+import { readThreads, runs } from "./threads";
 
 /**
- * Stores the message and streams the crew's reply, which is written to its end
- * even when nobody reads it. `stopReply` ends it early and keeps the text.
+ * Stores the message and streams the reply, which is written to its end even
+ * when nobody reads it. `stopReply` ends it early and keeps the text.
  */
-export const sendMessage = (
+export function sendMessage(
   taskId: string,
   input: SendMessage,
   userId: string,
-) =>
-  startReply(taskId, input.message.id, (signal) =>
+) {
+  preemptReport(taskId);
+  return startReply(taskId, input.message.id, (signal) =>
     writeReply(taskId, input, userId, signal),
   );
+}
 
 async function writeReply(
   taskId: string,
@@ -36,79 +35,50 @@ async function writeReply(
   userId: string,
   signal: AbortSignal,
 ) {
-  const task = await getTask(taskId);
-  const project = await getProject(task.projectId);
-  const { main, subagents } = await loadCrew(project.id);
-  const question = { ...incoming, metadata: createdNow() };
+  const work = await loadWork(taskId, model);
+  const { main, subagents } = work;
+  const createdAt = new Date().toISOString();
+  const question = { ...incoming, metadata: { createdAt } };
   const mentioned = mentionedIn(textOf(question), [main, ...subagents]);
-  const speaker = speakerOf(main, mentioned);
+  const direct = mentioned.includes(main) ? [] : mentioned;
   // Without a model nothing is stored.
-  const speakerModel = await modelFor(speaker, model);
-  const history = await saveUserMessage(taskId, question);
-  let failure: string | undefined;
-  let drafts: NodeJS.Timeout | undefined;
-  const messageId = newId();
+  const asked = direct.length ? direct : [main];
+  await Promise.all(asked.map((agent) => modelFor(agent, model)));
+  const conversation = { id: taskId, taskId };
+  const history = await saveUserMessage(conversation, question);
+  rounds.delete(taskId);
+  const questionId = question.id;
 
-  return createUIMessageStream<MokuMessage>({
-    originalMessages: history,
-    generateId: newId,
-    execute: async ({ writer }) => {
-      const messageMetadata = { ...createdNow(), agent: tagOf(speaker) };
-      writer.write({ type: "start", messageId, messageMetadata });
-      const [messages, place] = await Promise.all([
-        contextFor(taskId, history, speakerModel, signal),
-        workplaceFor(project, task, [main, ...subagents], model),
-      ]);
-      const scribe = scribeFor(writer);
-      drafts = setInterval(() => {
-        const parts = scribe.news();
-        if (!parts) return;
-        const draft: MokuMessage = {
-          id: messageId,
-          role: "assistant",
-          metadata: messageMetadata,
-          parts,
-        };
-        saveDraft(taskId, incoming.id, finished(draft)).catch(console.error);
-      }, draftMs);
-      await runTurn({
-        main,
-        subagents,
-        mentioned,
-        place,
-        messages,
-        model,
-        signal,
-        ...scribe,
-      });
-      scribe.end();
-      writer.write({ type: "finish" });
+  if (!direct.length) {
+    const after: Parameters<typeof mainStream>[0]["after"] = (outcomes) =>
+      queueReport(taskId, { userId, model, outcomes });
+    const job = { work, userId, model, history, signal, questionId, after };
+    return mainStream(job);
+  }
+  return replyStream({
+    conversation,
+    questionId,
+    signal,
+    async work({ onThread }) {
+      const orders = await openFor(taskId, direct, question);
+      const place = await work.place();
+      await startThreads({ taskId, userId, model, place, onThread }, orders);
     },
-    onError(error) {
-      console.error(error);
-      failure =
-        error instanceof AppError
-          ? error.message
-          : "Moku could not get an answer from the model. Try again.";
-      return failure;
-    },
-    onEnd: async ({ responseMessage }) => {
-      clearInterval(drafts);
-      const reply = finished(responseMessage);
-      // Whoever stopped the reply was looking at it, so it is not news.
-      const isNews = !signal.aborted;
-      const hasWork =
-        Boolean(textOf(reply).trim()) ||
-        reply.parts.some(({ type }) => type === "data-step");
-      if (hasWork) await saveReply(taskId, incoming.id, reply, isNews);
-      if (!isNews || !(hasWork || failure)) return;
-      const agent = tagOf(speaker);
-      await tellSender(userId, { task, project, agent, reply, failure });
-    },
+    onEnd: () => {},
   });
 }
 
-/** A long run must not be lost when Moku restarts. */
-const draftMs = 5_000;
-
-const createdNow = () => ({ createdAt: new Date().toISOString() });
+/** A named agent goes on in its latest thread, unless that one is busy. */
+async function openFor(
+  taskId: string,
+  agents: CrewMember[],
+  question: MokuMessage,
+) {
+  const threads = await readThreads(taskId);
+  const text = textOf(question);
+  return agents.map((agent) => {
+    const latest = threads.findLast((t) => t.agent.id === agent.id);
+    const thread = latest && !runs.has(latest.id) ? latest : undefined;
+    return { agent, text, thread };
+  });
+}

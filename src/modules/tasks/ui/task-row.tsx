@@ -62,7 +62,8 @@ export function TaskRow({
 function OpenContent({ task, project, isActive }: ContentProps) {
   // A reply to the open conversation is read as it arrives.
   const isUnread = task.unread && !isActive;
-  const agent = useWorkingAgent(task.id);
+  const replying = useWorkingAgent(task.id);
+  const agent = replying ?? task.working;
   return (
     <>
       <span className="relative my-3 shrink-0">

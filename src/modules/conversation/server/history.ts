@@ -1,41 +1,44 @@
 import "server-only";
-import { removeWorkspace } from "@/modules/code/server";
-import { replyKey } from "@/modules/notifications/contract";
-import { withdraw } from "@/modules/notifications/server";
-import { deleteTask, getTask, recordActivity } from "@/modules/tasks/server";
+import { getTask, recordActivity } from "@/modules/tasks/server";
 import { AppError, jsonFile } from "@/shared/server";
 import type { MokuMessage } from "../contract";
 import { forgetSummary } from "./context";
 import { toPreview } from "./preview";
-import { isReplying, stopReply } from "./replies";
+import { isReplying } from "./replies";
 
-const history = (taskId: string) =>
-  jsonFile<MokuMessage[]>(["messages", taskId], []);
+/** The main conversation of a task has its id. A thread has its own. */
+export type Conversation = { id: string; taskId: string };
 
-export async function listMessages(taskId: string): Promise<MokuMessage[]> {
-  await getTask(taskId);
-  const messages = await history(taskId).read();
+const history = (id: string) => jsonFile<MokuMessage[]>(["messages", id], []);
+
+export async function readMessages(id: string): Promise<MokuMessage[]> {
+  const messages = await history(id).read();
+  if (!isReplying(id)) return messages;
   // Whoever asks can join the running reply, which has more than its draft.
-  return isReplying(taskId)
-    ? messages.filter(({ metadata }) => !metadata?.isDraft)
-    : messages;
+  // Drafts from before the last question are all there is of an older one.
+  const asked = messages.findLastIndex(({ role }) => role === "user");
+  return messages.filter(
+    ({ metadata }, at) => at < asked || !metadata?.isDraft,
+  );
 }
 
-/** Deletes a task together with its messages. */
-export async function deleteConversation(taskId: string): Promise<void> {
-  await stopReply(taskId);
-  await deleteTask(taskId);
-  await Promise.all([history(taskId).remove(), forgetSummary(taskId)]);
-  await withdraw(replyKey(taskId));
-  await removeWorkspace(taskId);
+export async function listMessages(taskId: string) {
+  await getTask(taskId);
+  return readMessages(taskId);
 }
+
+export const forgetMessages = (id: string) =>
+  Promise.all([history(id).remove(), forgetSummary(id)]);
 
 /**
  * Stores a user message once and returns the history up to it. Sending the
  * latest message again is a retry; an older one can no longer be answered.
  */
-export async function saveUserMessage(taskId: string, message: MokuMessage) {
-  const messages = await history(taskId).update((current) => {
+export async function saveUserMessage(
+  conversation: Conversation,
+  message: MokuMessage,
+) {
+  const messages = await history(conversation.id).update((current) => {
     const known = current.find(({ id }) => id === message.id);
     if (!known) return [...current, message];
     if (known !== current.findLast(({ role }) => role === "user")) {
@@ -43,50 +46,60 @@ export async function saveUserMessage(taskId: string, message: MokuMessage) {
     }
     return current;
   });
-  await touchTask(taskId, message, false);
+  await touchTask(conversation, message, false);
   return messages.slice(0, indexOfId(messages, message.id) + 1);
 }
 
 /** Stores a reply next to its question, replacing the one a retry supersedes. */
 export async function saveReply(
-  taskId: string,
-  questionId: string,
+  conversation: Conversation,
+  questionId: string | undefined,
   reply: MokuMessage,
   unread: boolean,
 ) {
-  await putReply(taskId, questionId, reply);
-  await touchTask(taskId, reply, unread);
+  await putReply(conversation.id, questionId, reply);
+  await touchTask(conversation, reply, unread);
 }
 
 /** What there is of a reply, in case Moku itself stops before its end. */
 export const saveDraft = (
-  taskId: string,
-  questionId: string,
+  { id }: Conversation,
+  questionId: string | undefined,
   { metadata, ...reply }: MokuMessage,
 ) =>
-  putReply(taskId, questionId, {
+  putReply(id, questionId, {
     ...reply,
     metadata: metadata && { ...metadata, isDraft: true },
   });
 
-const putReply = (taskId: string, questionId: string, reply: MokuMessage) =>
-  history(taskId).update((current) => {
+/** A reply nobody asked for has no question and goes to the end. */
+const putReply = (
+  id: string,
+  questionId: string | undefined,
+  reply: MokuMessage,
+) =>
+  history(id).update((current) => {
+    const own = indexOfId(current, reply.id);
+    if (own >= 0) return current.with(own, reply);
+    if (!questionId) return [...current, reply];
     const at = indexOfId(current, questionId) + 1;
     const superseded = current[at]?.role === "assistant" ? 1 : 0;
     return current.toSpliced(at, superseded, reply);
   });
 
+/** The inbox shows the main conversation only. */
 async function touchTask(
-  taskId: string,
+  { id, taskId }: Conversation,
   message: MokuMessage,
   unread: boolean,
 ) {
+  if (id !== taskId) return;
   try {
     await recordActivity(taskId, { preview: toPreview(message), unread });
   } catch (error) {
     // The task was deleted meanwhile, so the write above left an orphan file.
     if (error instanceof AppError && error.code === "not_found") {
-      await history(taskId).remove();
+      await history(id).remove();
     }
     throw error;
   }

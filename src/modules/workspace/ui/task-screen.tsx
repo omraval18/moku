@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { Conversation } from "@/modules/conversation/ui";
 import { useProjects } from "@/modules/projects/client";
@@ -13,10 +13,13 @@ import { DetailsPanel } from "./details-panel";
 import { ProjectHero } from "./project-hero";
 import { Screen } from "./screen";
 import { ScreenSkeleton } from "./screen-skeleton";
+import { useWorkspace } from "./workspace-context";
 
 export function TaskScreen() {
   const { taskId } = useParams<{ taskId: string }>();
   const router = useRouter();
+  const threadId = useSearchParams().get("thread") ?? undefined;
+  const { setSheetOpen } = useWorkspace().details;
   const tasks = useTasks();
   const projects = useProjects();
   const task = tasks.data?.find(({ id }) => id === taskId);
@@ -56,11 +59,19 @@ export function TaskScreen() {
           <TaskMenuButton />
         </TaskMenu>
       }
-      details={<DetailsPanel project={project} task={task} />}
+      details={
+        <DetailsPanel
+          project={project}
+          task={task}
+          threadId={threadId}
+          onOpenThread={() => setSheetOpen(false)}
+        />
+      }
     >
       <Conversation
-        key={task.id}
+        key={threadId ?? task.id}
         taskId={task.id}
+        threadId={threadId}
         isLive={task.state === "running"}
         project={project}
         empty={<ProjectHero project={project} />}

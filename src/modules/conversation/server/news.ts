@@ -14,24 +14,26 @@ type Outcome = {
   reply: MokuMessage;
   /** Why the reply broke off. */
   failure?: string;
+  /** The thread it is about, when not the main conversation. */
+  threadId?: string;
 };
 
 /** Only whoever asked hears about the answer. */
 export const tellSender = (
   userId: string,
-  { task, project, agent, reply, failure }: Outcome,
+  { task, project, agent, reply, failure, threadId }: Outcome,
 ) =>
   notify(
     { userId },
     {
-      key: replyKey(task.id),
+      key: replyKey(threadId ?? task.id),
       kind: failure ? "reply_failed" : "reply",
       title: failure
         ? `${agent.name} could not finish`
         : `${agent.name} replied`,
       body: failure ?? toPreview(reply),
       place: `${project.name} · ${task.title}`,
-      href: `/t/${task.id}`,
+      href: threadId ? `/t/${task.id}?thread=${threadId}` : `/t/${task.id}`,
       agent,
     },
   );

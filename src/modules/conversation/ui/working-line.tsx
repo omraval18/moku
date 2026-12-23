@@ -2,9 +2,9 @@ import { useThought, useWorkingAgent } from "@/modules/agents/client";
 import { AgentAvatar } from "@/modules/agents/ui";
 
 /** Who is at work and on what, until the answer itself is being written. */
-export function WorkingLine({ taskId }: { taskId: string }) {
-  const agent = useWorkingAgent(taskId);
-  const thought = useThought(taskId);
+export function WorkingLine({ chatId }: { chatId: string }) {
+  const agent = useWorkingAgent(chatId);
+  const thought = useThought(chatId);
   return (
     <p className="flex max-w-full items-center gap-2 self-start text-body-medium">
       {agent && (

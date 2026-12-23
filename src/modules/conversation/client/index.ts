@@ -1,68 +1,40 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { api } from "@/shared/api/client";
-import type { MokuMessage } from "../contract";
 import { useChatModel } from "./chat-model";
+import { type ConversationRef, chatFor, replyPath, requestWith } from "./chats";
 import {
-  chatFor,
-  messagesKey,
-  messagesPath,
-  replyPath,
-  requestWith,
-} from "./chats";
+  historyQuery,
+  usePrefetchConversation,
+  useSendMessage,
+} from "./outside";
 import { keepQueue, restoreQueue, retryWithQueue } from "./queue";
 
-export { useChatModel };
+import { useServerReply } from "./use-server-reply";
 
-const historyQuery = (taskId: string) =>
-  queryOptions({
-    queryKey: messagesKey(taskId),
-    queryFn: ({ signal }) =>
-      api<MokuMessage[]>(messagesPath(taskId), { signal }),
-  });
-
-/** Loads a conversation before it is opened. */
-export function usePrefetchConversation() {
-  const queryClient = useQueryClient();
-  return useCallback(
-    (taskId: string) => {
-      queryClient.prefetchQuery(historyQuery(taskId));
-    },
-    [queryClient],
-  );
-}
-
-/** Sends a message to a task, whether or not its conversation is on screen. */
-export function useSendMessage() {
-  const queryClient = useQueryClient();
-  const { model } = useChatModel();
-  return useCallback(
-    (taskId: string, text: string) => {
-      // A history that was read before this message must not replace it.
-      queryClient.cancelQueries({ queryKey: messagesKey(taskId) });
-      return chatFor(queryClient, taskId).sendMessage(
-        { text, metadata: { createdAt: new Date().toISOString() } },
-        requestWith(model),
-      );
-    },
-    [queryClient, model],
-  );
-}
+export { useChatModel, usePrefetchConversation, useSendMessage };
+export type { ConversationRef };
+export {
+  threadPath,
+  useFreshChanges,
+  useStopThread,
+  useThreads,
+} from "./threads";
 
 /** `isLive` keeps reading the history while a job may write to it. */
-export function useConversation(taskId: string, isLive: boolean) {
+export function useConversation(ref: ConversationRef, isLive: boolean) {
   const queryClient = useQueryClient();
   const { model } = useChatModel();
-  const chat = chatFor(queryClient, taskId);
+  const chat = chatFor(queryClient, ref);
   const { messages, status, error, experimental_queuedMessages } = useChat({
     chat,
     throttle: 50,
   });
   const history = useQuery({
-    ...historyQuery(taskId),
+    ...historyQuery(ref),
     refetchInterval: isLive && 5_000,
   });
   const { refetch } = history;
@@ -77,6 +49,7 @@ export function useConversation(taskId: string, isLive: boolean) {
     last?.parts.every(
       (part) =>
         part.type !== "data-step" &&
+        part.type !== "data-thread" &&
         (part.type !== "text" || !part.text.trim()),
     );
 
@@ -103,16 +76,24 @@ export function useConversation(taskId: string, isLive: boolean) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the queue changes
   useEffect(() => keepQueue(chat), [chat, experimental_queuedMessages]);
 
+  const isRemote = useServerReply(ref, chat, checked === chat, refetch);
+
   /** Leaving the page does not stop the crew, so stopping is its own call. */
   const stop = async () => {
     await chat.stop();
-    await api(replyPath(taskId), { method: "DELETE" });
+    await api(replyPath(ref), { method: "DELETE" });
   };
 
   return {
     messages,
     error,
     stop,
+    /** Sends to this conversation, also a thread's. */
+    send: (text: string) =>
+      chat.sendMessage(
+        { text, metadata: { createdAt: new Date().toISOString() } },
+        requestWith(model),
+      ),
     queued: experimental_queuedMessages,
     unqueue: chat.experimental_removeQueuedMessage,
     sendNow: async (id: string) => {
@@ -122,9 +103,14 @@ export function useConversation(taskId: string, isLive: boolean) {
     retry: () => retryWithQueue(chat, requestWith(model)),
     isWaiting: status === "submitted",
     isBusy,
+    /** The server writes a reply this page has not joined yet. */
+    isRemote,
     /** The last message has no reply and none is coming. */
     isUnanswered:
-      Boolean(isUnanswered) && status === "ready" && checked === chat,
+      Boolean(isUnanswered) &&
+      !isRemote &&
+      status === "ready" &&
+      checked === chat,
     /** Moku itself stopped in the middle of the reply. */
     isBroken,
     isLoading: history.isPending && messages.length === 0,

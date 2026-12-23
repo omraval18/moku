@@ -5,6 +5,7 @@ import {
   type UIMessageChunk,
 } from "ai";
 import { AppError } from "@/shared/server";
+import { alive } from "./live";
 
 type Reply = {
   questionId: string;
@@ -17,21 +18,18 @@ type Reply = {
 };
 type Stream = ReadableStream<UIMessageChunk>;
 
-// Dev reloads re-evaluate this module; running replies must outlive that.
-const shared = globalThis as { mokuReplies?: Map<string, Reply> };
-shared.mokuReplies ??= new Map();
-const replies = shared.mokuReplies;
+const replies = alive("replies", () => new Map<string, Reply>());
 
 /**
- * Runs one reply per task, whether or not a page still listens. Asking the
+ * Runs one reply per conversation (a task or a thread), whether or not a page still listens. Asking the
  * same question again joins the reply that is already running.
  */
 export async function startReply(
-  taskId: string,
+  id: string,
   questionId: string,
   write: (signal: AbortSignal) => Promise<Stream>,
 ): Promise<Response> {
-  for (let other = replies.get(taskId); other; other = replies.get(taskId)) {
+  for (let other = replies.get(id); other; other = replies.get(id)) {
     if (!other.stopping.signal.aborted) {
       if (other.questionId === questionId) return follow(other);
       throw new AppError("conflict", "The crew is still writing a reply");
@@ -46,32 +44,47 @@ export async function startReply(
     ended: Promise.withResolvers(),
     isOver: false,
   };
-  replies.set(taskId, reply);
+  replies.set(id, reply);
   try {
-    void record(taskId, reply, await write(reply.stopping.signal));
+    void record(id, reply, await write(reply.stopping.signal));
   } catch (error) {
-    end(taskId, reply);
+    end(id, reply);
     throw error;
   }
   return follow(reply);
 }
 
 /** The running reply from its start, or nothing. */
-export function joinReply(taskId: string): Response | undefined {
-  const reply = replies.get(taskId);
+export function joinReply(id: string): Response | undefined {
+  const reply = replies.get(id);
   return reply && follow(reply);
 }
 
-export const isReplying = (taskId: string) => replies.has(taskId);
+export const isReplying = (id: string) => replies.has(id);
+
+/** The message the running reply answers. */
+export const questionOf = (id: string) => replies.get(id)?.questionId;
+
+/** Resolves when the running reply has ended. Nothing when there is none. */
+export const endOf = (id: string) => replies.get(id)?.ended.promise;
+
+/** A report of the main agent gives way to a message from the user. */
+export function preemptReport(id: string) {
+  const reply = replies.get(id);
+  if (reply?.questionId.startsWith(reportMark)) reply.stopping.abort(preempted);
+}
+
+export const reportMark = "report-";
+export const preempted = "preempted";
 
 /** Stops the agents and waits until what they wrote is saved. */
-export async function stopReply(taskId: string): Promise<void> {
-  const reply = replies.get(taskId);
+export async function stopReply(id: string): Promise<void> {
+  const reply = replies.get(id);
   reply?.stopping.abort();
   await reply?.ended.promise;
 }
 
-async function record(taskId: string, reply: Reply, stream: Stream) {
+async function record(id: string, reply: Reply, stream: Stream) {
   try {
     const events = stream
       .pipeThrough(new JsonToSseTransformStream())
@@ -85,7 +98,7 @@ async function record(taskId: string, reply: Reply, stream: Stream) {
   } catch (error) {
     console.error(error);
   } finally {
-    end(taskId, reply);
+    end(id, reply);
   }
 }
 
@@ -94,8 +107,8 @@ function grow(reply: Reply) {
   reply.grown = Promise.withResolvers();
 }
 
-function end(taskId: string, reply: Reply) {
-  replies.delete(taskId);
+function end(id: string, reply: Reply) {
+  replies.delete(id);
   reply.isOver = true;
   grow(reply);
   reply.ended.resolve();
