@@ -1,4 +1,4 @@
 import "server-only";
 
-export { authState, forget, remember, sessionCookie } from "./cookie";
-export { hasUsers, login, setPassword, signUp, userOf } from "./users";
+export { auth } from "./auth";
+export { authState, hasUsers, setPassword, userOf } from "./users";

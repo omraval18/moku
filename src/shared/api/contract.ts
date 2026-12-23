@@ -7,7 +7,6 @@ export const errorCodes = [
   "unauthorized",
   "not_found",
   "conflict",
-  "rate_limited",
   "model_not_configured",
   "internal",
 ] as const;

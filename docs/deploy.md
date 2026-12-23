@@ -1,6 +1,6 @@
 # Deploy Moku
 
-Moku needs one Linux server that stays on, because agents run as programs on it and its data is files. Serverless hosts such as Vercel will not work.
+Moku needs one Linux server that stays on, because agents run as programs on it and its data is files and a small PostgreSQL database. Serverless hosts such as Vercel will not work.
 
 You need Ubuntu or Debian with 2 GB of memory or more, Node 24, git, `gh` and a ChatGPT plan.
 
@@ -10,7 +10,9 @@ As root:
 
 ```bash
 adduser --disabled-password --gecos "" moku
-apt-get update && apt-get install -y git gh gpg curl
+apt-get update && apt-get install -y git gh gpg curl postgresql
+sudo -u postgres createuser moku
+sudo -u postgres createdb -O moku moku
 npm install -g pnpm@11
 ```
 
@@ -25,12 +27,25 @@ pnpm build
 
 ## 2. Start the web app
 
-As root. The invite code lets people create an account, and everyone with an account can use your ChatGPT plan.
+As `moku`, in `~/moku`. The invite code lets people create an account, and everyone with an account can use your ChatGPT plan.
 
 ```bash
-install -m 600 /dev/null /etc/moku-web.env
-echo "MOKU_INVITE_CODE=$(openssl rand -hex 12)" > /etc/moku-web.env
-cat /etc/moku-web.env
+(umask 077; cat > .env.local <<EOF
+DATABASE_URL=postgresql:///moku?host=/var/run/postgresql
+BETTER_AUTH_SECRET=$(openssl rand -base64 32)
+BETTER_AUTH_URL=http://localhost:3000
+MOKU_INVITE_CODE=$(openssl rand -hex 12)
+EOF
+)
+pnpm db:migrate
+grep INVITE .env.local
+```
+
+The database needs no password: PostgreSQL lets the system user `moku` in. With your own domain, set `BETTER_AUTH_URL` to its `https://` address, or logging in is refused.
+
+As root:
+
+```bash
 cp /home/moku/moku/deploy/moku-web.service /etc/systemd/system/
 systemctl enable --now moku-web
 ```
@@ -46,7 +61,7 @@ The app listens on the server itself only. Reach it in one of two ways:
   }
   ```
 
-Open Moku and create your account with the invite code. To take no more accounts, remove the code from `/etc/moku-web.env` and restart `moku-web`.
+Open Moku and create your account with the invite code. To take no more accounts, remove the code from `~/moku/.env.local` and restart `moku-web`.
 
 Forgot your password? As `moku`, run `pnpm reset-password you@example.com` in `~/moku`.
 
@@ -69,8 +84,8 @@ After a crash the engine continues where it stopped. If it exits with code 3, it
 ## Update and back up
 
 ```bash
-cd ~/moku && git pull && pnpm install --frozen-lockfile && pnpm build   # as moku
-systemctl restart moku-web                                             # as root
+cd ~/moku && git pull && pnpm install --frozen-lockfile && pnpm db:migrate && pnpm build   # as moku
+systemctl restart moku-web   # as root
 ```
 
-Back up `.data` and `state`. `.data` holds your ChatGPT sign-in and the accounts, so keep the copy private.
+Back up `.data`, `state`, `.env.local` and the accounts (`pg_dump moku > moku.sql`, as `moku`). They hold your ChatGPT sign-in and secrets, so keep the copies private.

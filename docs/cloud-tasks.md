@@ -12,7 +12,7 @@ You have no ChatGPT sign-in, GitHub token for a target repo, or Sonar token. Say
 
 Owns `deploy/` and `docs/deploy.md`.
 
-Follow `docs/deploy.md` on a clean Linux machine, word for word: Node, pnpm, Tirion, `gh`, build, `next start` with an account created through the invite code, and `pnpm night` up to the point where it says ChatGPT is not connected. No Docker. Run `pnpm test` on Linux too, the crash tests above all. Check the units with `systemd-analyze verify` if systemd does not run. Fix what is wrong or missing in the guide and the units.
+Follow `docs/deploy.md` on a clean Linux machine, word for word: Node, pnpm, PostgreSQL, Tirion, `gh`, build, `next start` with an account created through the invite code, and `pnpm night` up to the point where it says ChatGPT is not connected. No Docker. Run `pnpm test` on Linux too, the crash tests above all. Check the units with `systemd-analyze verify` if systemd does not run. Fix what is wrong or missing in the guide and the units.
 
 ## B. Night jobs in the inbox
 

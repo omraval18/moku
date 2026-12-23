@@ -6,11 +6,14 @@ const email = z
   .toLowerCase()
   .pipe(z.email("Enter your email address"));
 
+/** Better Auth answers below this path. */
+export const authPath = "/api/v1/auth";
 export const minPassword = 10;
+export const maxPassword = 128;
 
 export const loginSchema = z.object({
   email,
-  password: z.string().min(1, "Enter your password").max(200),
+  password: z.string().min(1, "Enter your password").max(maxPassword),
 });
 
 export const signUpSchema = z.object({
@@ -19,7 +22,7 @@ export const signUpSchema = z.object({
   password: z
     .string()
     .min(minPassword, `Use at least ${minPassword} characters`)
-    .max(200),
+    .max(maxPassword, `Use at most ${maxPassword} characters`),
   /** Asked for when `signUp` is `code`. */
   code: z.string().trim().max(200).optional(),
 });

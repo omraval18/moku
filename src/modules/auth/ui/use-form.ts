@@ -4,7 +4,6 @@ import type { UseMutationResult } from "@tanstack/react-query";
 import { useState } from "react";
 import { type ZodType, z } from "zod";
 import { enterApp } from "../client";
-import type { User } from "../contract";
 import { useReact } from "./reaction";
 
 const cheerMs = 700;
@@ -13,7 +12,7 @@ const cheerMs = 700;
 export function useForm<T extends Record<string, unknown>>(
   schema: ZodType<T>,
   empty: { [K in keyof T]-?: string },
-  request: UseMutationResult<User, Error, T>,
+  request: UseMutationResult<void, Error, T>,
 ) {
   const react = useReact();
   const [values, setValues] = useState(empty);

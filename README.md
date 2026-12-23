@@ -12,18 +12,26 @@ There is no sign-in yet. Run Moku locally, not on a public URL.
 
 You need Node 24 or later and pnpm.
 
+You need PostgreSQL for the accounts. On a Mac: `brew install postgresql@17 && brew services start postgresql@17`.
+
 ```bash
 pnpm install
+createdb moku
+cp .env.example .env.local   # then set BETTER_AUTH_SECRET
+pnpm db:migrate              # creates the account tables
 pnpm seed                    # optional sample data
 pnpm dev                     # http://localhost:3000
 ```
 
-The first visit asks you to create an account. It is stored in your data folder. Everyone with an account shares the same projects and ChatGPT plan.
+The first visit asks you to create an account. Everyone with an account shares the same projects and ChatGPT plan.
 
 Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect it. Moku needs no API key.
 
 | Variable | Needed | Purpose |
 | --- | --- | --- |
+| `DATABASE_URL` | Yes | The PostgreSQL database of the accounts. |
+| `BETTER_AUTH_SECRET` | Yes | Signs the session cookies. Make one with `openssl rand -base64 32`. |
+| `BETTER_AUTH_URL` | Yes | The address you open Moku at. Moku refuses a login from any other address. |
 | `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 

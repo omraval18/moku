@@ -1,5 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { hasUsers, sessionCookie, userOf } from "@/modules/auth/server";
+import { hasUsers, userOf } from "@/modules/auth/server";
 import type { ApiErrorBody } from "@/shared/api/contract";
 
 const screens = ["/login", "/signup"];
@@ -12,7 +12,7 @@ export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (open.test(pathname)) return NextResponse.next();
 
-  const user = await userOf(request.cookies.get(sessionCookie)?.value);
+  const user = await userOf(request.headers);
   const isScreen = screens.includes(pathname);
   const go = (path: string) =>
     NextResponse.redirect(new URL(path, request.nextUrl));

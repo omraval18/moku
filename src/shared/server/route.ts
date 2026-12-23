@@ -8,7 +8,6 @@ const statusByCode: Record<ErrorCode, number> = {
   unauthorized: 401,
   not_found: 404,
   conflict: 409,
-  rate_limited: 429,
   model_not_configured: 503,
   internal: 500,
 };
