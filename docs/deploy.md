@@ -27,7 +27,7 @@ pnpm build
 
 ## 2. Start the web app
 
-As `moku`, in `~/moku`. The invite code lets people create an account, and everyone with an account can use your ChatGPT plan.
+As `moku`, in `~/moku`. The invite code lets people create an account, and everyone with an account can use your connected plans.
 
 ```bash
 (umask 077; cat > .env.local <<EOF
@@ -69,6 +69,8 @@ Forgot your password? As `moku`, run `pnpm reset-password you@example.com` in `~
 
 Open Plans and press Connect, then enter the code on the ChatGPT page. If ChatGPT refuses it, turn on device code sign-in in ChatGPT's security settings. The sign-in stays on the server in `.data/tirion`.
 
+Optional, for testing other models in conversations: `apt install bubblewrap`, install [Grok Build](https://docs.grok.com/build/overview) as `moku`, and connect Cursor and Grok under Plans. This has not been tried on Linux yet.
+
 ## 4. Run a night
 
 Add your project in the app and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`. Copy the `DATABASE_URL` line from `.env.local` into it as well, or the app cannot tell you when a pull request is ready:
@@ -88,4 +90,4 @@ cd ~/moku && git pull && pnpm install --frozen-lockfile && pnpm db:migrate && pn
 systemctl restart moku-web   # as root
 ```
 
-Back up `.data`, `state`, `.env.local` and the accounts (`pg_dump moku > moku.sql`, as `moku`). They hold your ChatGPT sign-in and secrets, so keep the copies private.
+Back up `.data`, `state`, `.env.local` and the accounts (`pg_dump moku > moku.sql`, as `moku`). They hold your sign-ins and secrets, so keep the copies private.

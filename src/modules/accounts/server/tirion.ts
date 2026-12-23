@@ -1,8 +1,8 @@
 import "server-only";
-import { execFile } from "node:child_process";
 import { appendFile, chmod, mkdir, readFile } from "node:fs/promises";
 import path from "node:path";
-import type { Provider } from "../contract";
+import { plainEnv } from "./env";
+import { runWith } from "./run";
 
 /** Moku's own Tirion config and sign-in, apart from the user's `~/.tirion`. */
 export const tirionHome = () =>
@@ -10,24 +10,17 @@ export const tirionHome = () =>
     /* turbopackIgnore: true */ process.env.MOKU_TIRION_HOME || ".data/tirion",
   );
 
-// An allow list, so no GitHub, Sonar or API key ever reaches Tirion.
-const passed =
-  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_.*|SSL_CERT_(FILE|DIR)|(HTTPS?|NO)_PROXY)$/i;
-
 /** Some Tirion builds upload whole sessions, with the user's code, by default. */
 export const noUploads = { TIRION_DISABLE_TRACE_UPLOADS: "1" };
 
 export const tirionEnv = (): NodeJS.ProcessEnv => ({
-  ...Object.fromEntries(
-    Object.entries(process.env).filter(([name]) => passed.test(name)),
-  ),
-  NODE_ENV: process.env.NODE_ENV,
+  ...plainEnv(),
   TIRION_HOME: tirionHome(),
   ...noUploads,
 });
 
 // The OAuth binding is where Tirion keeps the ChatGPT sign-in; login needs it.
-const profiles: Record<Provider, string> = {
+const profiles: Record<string, string> = {
   chatgpt: `service = "openai_codex"
 authentication = { primary = { source = "oauth", scope = "user", id = "chatgpt" } }`,
 };
@@ -59,17 +52,5 @@ export function ensureProfiles() {
   return writing;
 }
 
-/** Runs one command to its end. A missing program rejects with `ENOENT`. */
-export function run(command: string, args: string[]) {
-  return new Promise<{ ok: boolean; stdout: string }>((resolve, reject) => {
-    execFile(
-      command,
-      args,
-      { env: tirionEnv(), cwd: tirionHome(), timeout: 20_000 },
-      (error, stdout) => {
-        if (error?.code === "ENOENT") reject(error);
-        else resolve({ ok: !error, stdout });
-      },
-    );
-  });
-}
+export const run = (command: string, args: string[]) =>
+  runWith({ env: tirionEnv(), cwd: tirionHome() }, command, args);

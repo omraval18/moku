@@ -18,6 +18,10 @@ import { textOf } from "./preview";
 
 vi.mock("./model");
 vi.mock("@/modules/accounts/server");
+vi.mock("@/modules/code/server", () => ({
+  codeFor: async () => undefined,
+  codeState: () => ({ state: "loading" }),
+}));
 
 type DoStream = MockLanguageModelV4["doStream"];
 type Chunk =
@@ -100,7 +104,9 @@ test("stopping keeps what was written so far", async () => {
   const reader = (await ask("q1")).body?.getReader();
   const decoder = new TextDecoder();
   for (let seen = ""; !seen.includes("two "); ) {
-    seen += decoder.decode((await reader?.read())?.value);
+    const { done, value } = (await reader?.read()) ?? { done: true };
+    if (done) throw new Error(`Ended early: ${seen}`);
+    seen += decoder.decode(value);
   }
   await stopReply(taskId);
   expect((await texts())[1]).toMatch(/^One two (three )?$/);

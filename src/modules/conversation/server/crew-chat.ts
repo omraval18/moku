@@ -1,5 +1,6 @@
 import "server-only";
 import { type ModelMessage, smoothStream, streamText } from "ai";
+import { nightProvider } from "@/modules/accounts/contract";
 import type { AgentTag } from "@/modules/agents/contract";
 import type { CrewMember } from "@/modules/agents/server";
 import type { ChatModel, Report } from "../contract";
@@ -13,6 +14,8 @@ type Turn = {
   /** Agents the user named with `@`. */
   mentioned: CrewMember[];
   facts: string;
+  /** The folder with the project's code. */
+  code?: string;
   messages: ModelMessage[];
   model?: ChatModel;
   signal: AbortSignal;
@@ -116,20 +119,20 @@ async function work(turn: Turn, { agent, task }: Handoff, id: string) {
 }
 
 /** The agent's own model wins over the one picked in the chat. */
-export const modelFor = (agent: CrewMember, model?: ChatModel) =>
+export const modelFor = (agent: CrewMember, model?: ChatModel, code?: string) =>
   chatModel(
-    agent.model ? { provider: "chatgpt", id: agent.model } : model,
-    agent.packs,
+    agent.model ? { provider: nightProvider, id: agent.model } : model,
+    { packs: agent.packs, code },
   );
 
 async function* say(
-  { model, signal }: Turn,
+  { model, signal, code }: Turn,
   agent: CrewMember,
   instructions: string,
   messages: ModelMessage[],
 ) {
   const { stream } = streamText({
-    model: await modelFor(agent, model),
+    model: await modelFor(agent, model, code),
     instructions,
     messages,
     abortSignal: signal,

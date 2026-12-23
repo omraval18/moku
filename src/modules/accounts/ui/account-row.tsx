@@ -60,6 +60,7 @@ export function AccountRow({ account }: { account: Account }) {
       </div>
       {status === "pending" && (
         <DeviceCode
+          provider={provider}
           login={connect.data}
           // Asking again returns the sign-in that is already waiting.
           onShow={() => connect.mutate(provider)}

@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Project } from "../contract";
-import { ProjectAvatar } from "./project-avatar";
+import { ProjectTile } from "./project-tile";
 
 export function ProjectSelect({
   projects,
@@ -24,7 +24,7 @@ export function ProjectSelect({
     <Select value={value.id} onValueChange={(id) => id && onChange(id)}>
       <SelectTrigger aria-label="Project" className="max-w-56 rounded-full">
         <SelectValue>
-          <ProjectAvatar avatar={value.avatar} className="size-5" />
+          <ProjectTile project={value} className="size-5" />
           <span className="truncate">{value.name}</span>
         </SelectValue>
       </SelectTrigger>
@@ -37,7 +37,7 @@ export function ProjectSelect({
         <SelectGroup>
           {projects.map((project) => (
             <SelectItem key={project.id} value={project.id}>
-              <ProjectAvatar avatar={project.avatar} className="size-5" />
+              <ProjectTile project={project} className="size-5" />
               <span className="truncate">{project.name}</span>
             </SelectItem>
           ))}

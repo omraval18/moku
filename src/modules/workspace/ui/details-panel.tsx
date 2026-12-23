@@ -1,8 +1,9 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { CrewCard } from "@/modules/agents/ui";
+import { SetupCard } from "@/modules/code/ui";
 import { PullsCard } from "@/modules/github/ui";
 import type { Project } from "@/modules/projects/contract";
-import { ProjectAvatar } from "@/modules/projects/ui";
+import { ProjectTile } from "@/modules/projects/ui";
 import type { Task } from "@/modules/tasks/contract";
 import { JobDetails, TaskStateLabel } from "@/modules/tasks/ui";
 import { FactCard, FactRow } from "@/shared/ui/fact-card";
@@ -22,11 +23,7 @@ export function DetailsPanel({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-center gap-1 pt-6 pb-4 text-center">
-        <ProjectAvatar
-          avatar={project.avatar}
-          isAnimated
-          className="mb-3 size-32"
-        />
+        <ProjectTile project={project} className="mb-3 size-16" />
         <h2 className="wrap-anywhere text-headline-semibold text-text-primary">
           {project.name}
         </h2>
@@ -50,6 +47,7 @@ export function DetailsPanel({
           {dateFormat.format(new Date((task ?? project).createdAt))}
         </FactRow>
       </FactCard>
+      <SetupCard projectId={project.id} />
       <PullsCard projectId={project.id} repo={project.repo} />
       <CrewCard projectId={project.id} />
       {task?.job && (

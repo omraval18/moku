@@ -5,6 +5,10 @@ import { route } from "@/shared/server";
 
 const params = z.object({ provider: z.enum(providers) });
 
-export const POST = route({ params }, async () => startLogin());
+export const POST = route({ params }, async ({ params }) =>
+  startLogin(params.provider),
+);
 
-export const DELETE = route({ params }, async () => cancelLogin());
+export const DELETE = route({ params }, async ({ params }) =>
+  cancelLogin(params.provider),
+);

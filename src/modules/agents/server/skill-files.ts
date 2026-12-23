@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { stringify } from "yaml";
 import { jsonFile } from "@/shared/server";
@@ -50,6 +50,12 @@ export async function writePacks(root: string, packs: SkillPack[]) {
   for (const name of old.filter((name) => name.startsWith(prefix))) {
     await rm(path.join(base, name), { recursive: true, force: true });
   }
+  await addPacks(root, packs);
+}
+
+/** Leaves other agents' skills alone, which they may be reading right now. */
+export async function addPacks(root: string, packs: SkillPack[]) {
+  const base = path.join(root, skillsFolder);
   for (const { folder, description, content, files } of packs) {
     const header = stringify({ name: folder, description });
     const main = {
@@ -59,7 +65,8 @@ export async function writePacks(root: string, packs: SkillPack[]) {
     for (const file of [...files, main]) {
       const target = path.join(base, folder, file.path);
       await mkdir(path.dirname(target), { recursive: true });
-      await writeFile(target, file.content);
+      const now = await readFile(target, "utf8").catch(() => null);
+      if (now !== file.content) await writeFile(target, file.content);
     }
   }
 }

@@ -19,10 +19,10 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { RepoField } from "@/modules/github/ui";
-import { characters } from "@/shared/ui/character";
 import { useCreateProject, useProjects } from "../client";
-import { createProjectSchema, type Project } from "../contract";
-import { AvatarPicker } from "./avatar-picker";
+import { createProjectSchema, type Project, projectColors } from "../contract";
+import { ColorPicker } from "./color-picker";
+import { colorOf } from "./project-tile";
 
 export function AddProjectDialog({
   isOpen,
@@ -60,8 +60,9 @@ function AddProjectForm({
   const { data: projects = [] } = useProjects();
   const [avatar, setAvatar] = useState<string>(
     () =>
-      characters.find((key) => projects.every((p) => p.avatar !== key)) ??
-      characters[0],
+      projectColors.find((color) =>
+        projects.every((project) => colorOf(project.avatar) !== color),
+      ) ?? projectColors[0],
   );
   const create = useCreateProject();
   const input = createProjectSchema.safeParse({ name, repo, avatar });
@@ -97,7 +98,7 @@ function AddProjectForm({
             onChange={(event) => setName(event.target.value)}
           />
         </Field>
-        <AvatarPicker value={avatar} onChange={setAvatar} />
+        <ColorPicker name={name} value={avatar} onChange={setAvatar} />
         {create.error && <FieldError>{create.error.message}</FieldError>}
       </FieldGroup>
       <DialogFooter>

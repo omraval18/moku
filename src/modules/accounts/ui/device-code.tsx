@@ -4,44 +4,30 @@ import { CopyIcon, ExternalLinkIcon, LoaderCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useCancelConnect } from "../client";
-import type { DeviceLogin } from "../contract";
+import type { DeviceLogin, Provider } from "../contract";
 
 export function DeviceCode({
+  provider,
   login,
   onShow,
   onCancel,
 }: {
+  provider: Provider;
   login?: DeviceLogin;
   onShow: () => void;
   onCancel: () => void;
 }) {
   const cancel = useCancelConnect();
-  const copy = (code: string) =>
-    navigator.clipboard.writeText(code).then(
-      () => toast.success("Code copied"),
-      () => toast.error("Could not copy. Select the code instead."),
-    );
-
   return (
     <div className="flex flex-col gap-3">
       {login && (
         <>
           <p className="text-body-2-regular text-text-secondary">
-            Open the sign-in page and enter this code.
+            {login.code
+              ? "Open the sign-in page and enter this code."
+              : "Open the sign-in page and log in. Come back here afterwards."}
           </p>
-          <div className="flex items-center justify-center gap-2 rounded-xl bg-background-secondary-default p-3">
-            <code className="select-all font-mono text-title-2-medium">
-              {login.code}
-            </code>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Copy code"
-              onClick={() => copy(login.code)}
-            >
-              <CopyIcon />
-            </Button>
-          </div>
+          {login.code && <Code value={login.code} />}
           <a
             href={login.url}
             target="_blank"
@@ -60,7 +46,7 @@ export function DeviceCode({
         </p>
         {!login && (
           <Button variant="outline" size="sm" onClick={onShow}>
-            Show code
+            Show page
           </Button>
         )}
         <Button
@@ -69,12 +55,28 @@ export function DeviceCode({
           disabled={cancel.isPending}
           onClick={() => {
             onCancel();
-            cancel.mutate("chatgpt");
+            cancel.mutate(provider);
           }}
         >
           Cancel
         </Button>
       </div>
+    </div>
+  );
+}
+
+function Code({ value }: { value: string }) {
+  const copy = () =>
+    navigator.clipboard.writeText(value).then(
+      () => toast.success("Code copied"),
+      () => toast.error("Could not copy. Select the code instead."),
+    );
+  return (
+    <div className="flex items-center justify-center gap-2 rounded-xl bg-background-secondary-default p-3">
+      <code className="select-all font-mono text-title-2-medium">{value}</code>
+      <Button variant="ghost" size="icon" aria-label="Copy code" onClick={copy}>
+        <CopyIcon />
+      </Button>
     </div>
   );
 }

@@ -1,0 +1,26 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "@/shared/api/client";
+import type { ProjectCode } from "../contract";
+
+const codeKey = (projectId: string) => ["code", projectId];
+const codePath = (projectId: string) => `/projects/${projectId}/code`;
+
+/** Polls only while the first download runs. */
+export const useProjectCode = (projectId: string) =>
+  useQuery({
+    queryKey: codeKey(projectId),
+    queryFn: ({ signal }) => api<ProjectCode>(codePath(projectId), { signal }),
+    staleTime: 60_000,
+    refetchInterval: ({ state }) =>
+      state.data?.state === "loading" ? 1_500 : false,
+  });
+
+export function useRefreshCode(projectId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<ProjectCode>(codePath(projectId), { method: "POST" }),
+    onSuccess: (code) => queryClient.setQueryData(codeKey(projectId), code),
+  });
+}

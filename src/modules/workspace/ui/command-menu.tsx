@@ -18,7 +18,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { useProjects } from "@/modules/projects/client";
-import { ProjectAvatar } from "@/modules/projects/ui";
+import { ProjectTile } from "@/modules/projects/ui";
 import { taskPath, useTasks } from "@/modules/tasks/client";
 import { useWorkspace } from "./workspace-context";
 
@@ -80,10 +80,7 @@ export function CommandMenu() {
                   value={`${task.title} ${project?.name} ${task.id}`}
                   onSelect={() => go(taskPath(task.id))}
                 >
-                  <ProjectAvatar
-                    avatar={project?.avatar ?? ""}
-                    className="size-5"
-                  />
+                  <ProjectTile project={project} className="size-5" />
                   <span className="truncate">{task.title}</span>
                   <CommandShortcut className="shrink-0 tracking-normal">
                     {project?.name}

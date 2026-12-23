@@ -1,15 +1,16 @@
 import { expect, test } from "vitest";
+import { projectColors } from "../contract";
 import { createProject, listProjects } from ".";
 
-test("assigns unused avatars in order, then starts over", async () => {
-  await createProject({ name: "First", repo: "org/first", avatar: "spooky" });
-  for (let index = 0; index < 12; index++) {
+test("gives every color once before it starts over", async () => {
+  await createProject({ name: "First", repo: "org/first", avatar: "orange" });
+  for (let index = 0; index < projectColors.length; index++) {
     await createProject({ name: "App", repo: `org/app-${index}` });
   }
-  const avatars = (await listProjects()).map(({ avatar }) => avatar);
-  expect(avatars.slice(0, 4)).toEqual(["spooky", "bloom", "deps", "docs"]);
-  expect(new Set(avatars.slice(0, 12)).size).toBe(12);
-  expect(avatars[12]).toBe("bloom");
+  const colors = (await listProjects()).map(({ avatar }) => avatar);
+  expect(colors.slice(0, 3)).toEqual(["orange", "blue", "purple"]);
+  expect(new Set(colors).size).toBe(projectColors.length);
+  expect(colors.at(-1)).toBe("blue");
 });
 
 test("accepts a repo once, whatever its case, even in parallel", async () => {

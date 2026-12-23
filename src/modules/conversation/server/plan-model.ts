@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import type { LanguageModel } from "ai";
-import { tirionEnv } from "@/modules/accounts/server";
-import { type SkillPack, writePacks } from "@/modules/agents/server";
+import { addPacks, type SkillPack } from "@/modules/agents/server";
 import type { ChatModel } from "../contract";
+import { files, readEvent, runFor } from "./agent-run";
 import { toPrompt } from "./transcript";
 
 type Model = Extract<LanguageModel, { specificationVersion: "v4" }>;
@@ -15,53 +15,55 @@ type CallOptions = Parameters<Model["doStream"]>[0];
 type Stream = Awaited<ReturnType<Model["doStream"]>>["stream"];
 type Part = Stream extends ReadableStream<infer P> ? P : never;
 
-const seconds = 180;
+/** What an agent finds where it works. */
+export type Desk = {
+  packs: SkillPack[];
+  /** The folder with the project's code, when Moku has it. */
+  code?: string;
+};
 
 /**
- * An AI SDK model that answers on the user's own plan, through Tirion. It can
- * open the given skills and nothing else.
+ * An AI SDK model that answers on the user's own plan, through that plan's
+ * agent program. It can read what is on its desk and nothing else.
  */
-export const planModel = (
-  { provider, id }: ChatModel,
-  packs: SkillPack[],
-): Model => ({
+export const planModel = (model: ChatModel, desk: Desk): Model => ({
   specificationVersion: "v4",
-  provider,
-  modelId: id,
+  provider: model.provider,
+  modelId: model.id,
   supportedUrls: {},
   doGenerate: () => Promise.reject(new Error("Chat only streams")),
   doStream: async (options) => ({
-    stream: streamOf(answer(provider, id, packs, options)),
+    stream: streamOf(answer(model, desk, options)),
   }),
 });
 
 async function* answer(
-  provider: string,
-  id: string,
-  packs: SkillPack[],
+  { provider, id }: ChatModel,
+  { packs, code }: Desk,
   { prompt, abortSignal }: CallOptions,
 ): AsyncGenerator<Part> {
   const { instructions, text } = toPrompt(prompt);
   const folder = await mkdtemp(path.join(tmpdir(), "moku-chat-"));
   try {
-    const file = path.join(folder, "instructions.txt");
-    await writeFile(file, instructions);
-    // A folder of its own, so no repo and no repo instructions are in reach.
-    const cwd = path.join(folder, "empty");
-    await mkdir(cwd);
-    await writePacks(cwd, packs);
-    const tools = packs.length
-      ? ["--allow-tool", "load_skill", "--allow-tool", "read_slice"]
-      : ["--deny-tool", "*"];
-    const child = spawn(
-      "tirion",
-      [...argumentsFor(provider, id, file), ...tools],
-      {
-        cwd,
-        env: tirionEnv(),
-        signal: abortSignal,
-      },
-    );
+    // Without code, a folder of its own: no repo and no instructions in reach.
+    const cwd = code ?? path.join(folder, "empty");
+    await mkdir(cwd, { recursive: true });
+    await addPacks(cwd, packs);
+    const run = runFor(provider, {
+      model: id,
+      folder,
+      instructions,
+      packs,
+      hasCode: Boolean(code),
+    });
+    await writeFile(files(folder).instructions, run.instructions);
+    await writeFile(files(folder).prompt, text);
+    const child = spawn(run.command, run.args, {
+      cwd,
+      env: run.env,
+      signal: abortSignal,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let stderr = "";
     child.stderr.on("data", (chunk) => {
       stderr = (stderr + chunk).slice(-2_000);
@@ -72,34 +74,35 @@ async function* answer(
     });
     // Awaited below. Until then a failure must not count as unhandled.
     ended.catch(() => {});
-    child.stdin.on("error", () => {});
-    child.stdin.end(text);
 
     yield { type: "stream-start", warnings: [] };
     yield { type: "text-start", id: "answer" };
-    let usage = { input_tokens: 0, output_tokens: 0 };
+    let usage = { input: 0, output: 0 };
     for await (const line of createInterface({ input: child.stdout })) {
-      const event = JSON.parse(line);
-      if (event.type === "text_delta") {
-        yield { type: "text-delta", id: "answer", delta: event.data };
+      if (!line.trim()) continue;
+      const event = readEvent(line);
+      if (event?.type === "text") {
+        yield { type: "text-delta", id: "answer", delta: event.text };
       }
-      if (event.type === "completed") usage = event.data.cost ?? usage;
+      if (event?.type === "usage") usage = event;
     }
-    const code = await ended;
-    if (code !== 0) throw new Error(`tirion exit ${code}: ${stderr.trim()}`);
+    const exit = await ended;
+    if (exit !== 0) {
+      throw new Error(`${run.command} exit ${exit}: ${stderr.trim()}`);
+    }
     yield { type: "text-end", id: "answer" };
     yield {
       type: "finish",
       finishReason: { unified: "stop", raw: undefined },
       usage: {
         inputTokens: {
-          total: usage.input_tokens,
+          total: usage.input,
           noCache: undefined,
           cacheRead: undefined,
           cacheWrite: undefined,
         },
         outputTokens: {
-          total: usage.output_tokens,
+          total: usage.output,
           text: undefined,
           reasoning: undefined,
         },
@@ -109,24 +112,6 @@ async function* answer(
     await rm(folder, { recursive: true, force: true });
   }
 }
-
-/** One answer, with the network, subagents and saved memory turned off. */
-const argumentsFor = (provider: string, id: string, instructions: string) => [
-  "--in-process",
-  "--ephemeral",
-  ...["--mode", "ask"],
-  ...["--build-provider-profile", provider],
-  ...["--build-base-model", id],
-  ...["--access", "workspace"],
-  ...["--prompt-permission-mode", "fail-on-ask"],
-  "--allow-network=deny",
-  "--no-subagents",
-  "--no-memory-auto-save",
-  ...["--timeout", String(seconds)],
-  ...["--instructions-file", instructions],
-  ...["--format", "jsonl"],
-  ...["--prompt", "-"],
-];
 
 function streamOf(parts: AsyncGenerator<Part>): Stream {
   return new ReadableStream<Part>({

@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useModels } from "@/modules/accounts/client";
+import { nightProvider } from "@/modules/accounts/contract";
 
 const automatic = "auto";
 
@@ -19,7 +20,8 @@ export function ModelField({
   value: string | null;
   onChange: (model: string | null) => void;
 }) {
-  const { data: models = [] } = useModels();
+  const { data: all = [] } = useModels();
+  const models = all.filter(({ provider }) => provider === nightProvider);
   const name = models.find(({ id }) => id === value)?.name ?? value;
   return (
     <Field>

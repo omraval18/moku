@@ -2,9 +2,9 @@ import "server-only";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { type Command, detectCommands } from "@/modules/code/server";
 import type { Judge } from "../../ports";
 import { restore, run, shield } from "../worktrees";
-import { type Command, detectCommands } from "./commands";
 import { checkDiff } from "./rules";
 
 export { isAllowed } from "./paths";

@@ -24,7 +24,8 @@ export function PlansDialog({
         <DialogHeader>
           <DialogTitle>Plans</DialogTitle>
           <DialogDescription>
-            Your agents work on your own ChatGPT subscription.
+            Your agents work on your own subscriptions. Nights always use
+            ChatGPT.
           </DialogDescription>
         </DialogHeader>
         <Plans />

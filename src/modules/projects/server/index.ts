@@ -1,7 +1,7 @@
 import "server-only";
 import { AppError, jsonFile, newId } from "@/shared/server";
 import type { CreateProject, Project } from "../contract";
-import { pickAvatar } from "./avatar";
+import { pickColor } from "./color";
 
 const projects = () => jsonFile<Project[]>(["projects"], []);
 
@@ -19,7 +19,7 @@ export async function createProject(input: CreateProject): Promise<Project> {
     if (current.some(({ repo }) => isSameRepo(repo, input.repo))) {
       throw new AppError("conflict", "This repo already has a project");
     }
-    const avatar = input.avatar ?? pickAvatar(current);
+    const avatar = input.avatar ?? pickColor(current);
     const createdAt = new Date().toISOString();
     return [...current, { ...input, id, avatar, createdAt }];
   });

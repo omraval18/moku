@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useWorkingAgent } from "@/modules/agents/client";
 import { AgentAvatar } from "@/modules/agents/ui";
 import type { Project } from "@/modules/projects/contract";
-import { ProjectAvatar } from "@/modules/projects/ui";
+import { ProjectTile } from "@/modules/projects/ui";
 import { RelativeTime } from "@/shared/ui/relative-time";
 import { cx } from "@/utils/cx";
 import { taskPath } from "../client";
@@ -66,11 +66,7 @@ function OpenContent({ task, project, isActive }: ContentProps) {
   return (
     <>
       <span className="relative my-3 shrink-0">
-        <ProjectAvatar
-          avatar={project?.avatar ?? ""}
-          isAnimated={task.state === "running"}
-          className="size-8"
-        />
+        <ProjectTile project={project} />
         {agent && (
           <span className="absolute -end-1.5 -bottom-1.5 rounded-full bg-sidebar p-0.5">
             <AgentAvatar avatar={agent.avatar} isWorking className="size-4.5" />
@@ -113,8 +109,8 @@ function OpenContent({ task, project, isActive }: ContentProps) {
 function SettledContent({ task, project }: ContentProps) {
   return (
     <>
-      <ProjectAvatar
-        avatar={project?.avatar ?? ""}
+      <ProjectTile
+        project={project}
         className="mx-1.5 my-2 size-5 opacity-50"
       />
       <span className="min-w-0 flex-1 truncate text-body-regular">

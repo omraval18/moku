@@ -1,50 +1,30 @@
 import "server-only";
 import { type Account, type Provider, providers } from "../contract";
 import { cancelLogin, loginState } from "./login";
-import { ensureProfiles, run } from "./tirion";
+import { programs } from "./programs";
 
-/** `null` when Tirion is missing or gives no readable answer. */
-async function readStatuses() {
-  await ensureProfiles();
-  try {
-    const { stdout } = await run("tirion", ["auth", "status", "--json"]);
-    const rows: { profile: string | null; status: string }[] =
-      JSON.parse(stdout).data.statuses;
-    return new Map(rows.map((row) => [row.profile, row.status]));
-  } catch {
-    return null;
-  }
-}
-
-function describe(provider: Provider, isReady: boolean): Account {
+async function describe(provider: Provider): Promise<Account> {
+  const program = programs[provider];
   const account = { provider, label: null, hint: null };
-  if (isReady)
-    return { ...account, status: "connected", label: "ChatGPT plan" };
-  const { isPending, hasFailed } = loginState();
+  try {
+    if (await program.isSignedIn()) {
+      return { ...account, status: "connected", label: program.label };
+    }
+  } catch {
+    // The program is missing, or gives no readable answer.
+    const hint = `Moku could not run ${program.name}. Install it on the computer that runs Moku.`;
+    return { ...account, status: "unavailable", hint };
+  }
+  const { isPending, hasFailed } = loginState(provider);
   if (isPending) return { ...account, status: "pending" };
-  const hint = hasFailed
-    ? "Sign-in did not finish. If ChatGPT refused the code, turn on device code sign-in in ChatGPT's security settings, then try again."
-    : "Sign in with your ChatGPT plan.";
+  const hint = hasFailed ? program.failedHint : program.hint;
   return { ...account, status: "signed_out", hint };
 }
 
-export async function listAccounts(): Promise<Account[]> {
-  const statuses = await readStatuses();
-  return providers.map((provider) =>
-    statuses
-      ? describe(provider, statuses.get(provider) === "ok")
-      : {
-          provider,
-          status: "unavailable",
-          label: null,
-          hint: "Moku could not run Tirion. Install it on the computer that runs Moku.",
-        },
-  );
-}
+export const listAccounts = () => Promise.all(providers.map(describe));
 
 export async function signOut(provider: Provider) {
-  cancelLogin();
-  await ensureProfiles();
-  const { ok } = await run("tirion", ["auth", "logout", provider]);
-  if (!ok) throw new Error("tirion auth logout failed");
+  cancelLogin(provider);
+  const { ok } = await programs[provider].signOut();
+  if (!ok) throw new Error(`Signing out of ${provider} failed`);
 }

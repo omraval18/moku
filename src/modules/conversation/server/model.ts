@@ -1,21 +1,20 @@
 import "server-only";
 import type { LanguageModel } from "ai";
 import { listModels } from "@/modules/accounts/server";
-import type { SkillPack } from "@/modules/agents/server";
 import { AppError } from "@/shared/server";
 import type { ChatModel } from "../contract";
-import { planModel } from "./plan-model";
+import { type Desk, planModel } from "./plan-model";
 
 /** The asked model, or the first one, if a connected plan offers it. */
 export async function chatModel(
   asked?: ChatModel,
-  packs: SkillPack[] = [],
+  desk: Desk = { packs: [] },
 ): Promise<LanguageModel> {
   const models = await listModels();
   if (!models.length) {
     throw new AppError(
       "model_not_configured",
-      "Connect ChatGPT in Plans to chat",
+      "Connect a plan in Plans to chat",
     );
   }
   const model = asked
@@ -27,5 +26,5 @@ export async function chatModel(
       "Your connected plans don't offer this model. Choose another one.",
     );
   }
-  return planModel(model, packs);
+  return planModel(model, desk);
 }

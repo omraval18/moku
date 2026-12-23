@@ -4,7 +4,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Conversation } from "@/modules/conversation/ui";
 import { useProjects } from "@/modules/projects/client";
-import { ProjectAvatar } from "@/modules/projects/ui";
+import { ProjectTile } from "@/modules/projects/ui";
 import { useTasks, useUpdateTask } from "@/modules/tasks/client";
 import type { Task } from "@/modules/tasks/contract";
 import { TaskMenu, TaskMenuButton } from "@/modules/tasks/ui";
@@ -45,7 +45,7 @@ export function TaskScreen() {
     <Screen
       title={
         <div className="flex min-w-0 items-center gap-2">
-          <ProjectAvatar avatar={project.avatar} className="size-7" />
+          <ProjectTile project={project} className="size-7" />
           <h1 className="truncate text-body-medium text-text-primary">
             {task.title}
           </h1>

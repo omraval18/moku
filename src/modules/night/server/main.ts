@@ -1,5 +1,6 @@
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { nightProvider } from "@/modules/accounts/contract";
 import {
   ensureProfiles,
   listAccounts,
@@ -40,8 +41,10 @@ function config() {
 async function connectedCrew(repo: string) {
   await ensureProfiles();
   const accounts = await listAccounts();
-  const missing = accounts.find(({ status }) => status !== "connected");
-  if (missing) giveUp(`ChatGPT is not connected. ${missing.hint ?? ""}`);
+  const plan = accounts.find(({ provider }) => provider === nightProvider);
+  if (plan?.status !== "connected") {
+    giveUp(`ChatGPT is not connected. ${plan?.hint ?? ""}`);
+  }
   return nightCrew(repo).catch((error) => giveUp(error.message));
 }
 

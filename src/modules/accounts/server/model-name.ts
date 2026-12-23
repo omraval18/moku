@@ -12,5 +12,6 @@ export function modelName(id: string) {
     const version = rest.filter((part) => /^\d+$/.test(part)).join(".");
     return [...words, version].join(" ").trim();
   }
+  if (rest.length) return [maker, ...rest].map(capital).join(" ");
   return id;
 }

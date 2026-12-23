@@ -1,6 +1,7 @@
 import "server-only";
 import { createUIMessageStream } from "ai";
 import { loadCrew } from "@/modules/agents/server";
+import { codeFor, codeState } from "@/modules/code/server";
 import { getProject } from "@/modules/projects/server";
 import { getTask } from "@/modules/tasks/server";
 import { AppError, newId } from "@/shared/server";
@@ -51,7 +52,10 @@ async function writeReply(
     execute: async ({ writer }) => {
       const messageMetadata = { ...createdNow(), agent: tagOf(speaker) };
       writer.write({ type: "start", messageMetadata });
-      const messages = await contextFor(taskId, history, speakerModel, signal);
+      const [messages, code] = await Promise.all([
+        contextFor(taskId, history, speakerModel, signal),
+        codeFor(project),
+      ]);
       const id = "answer";
       let hasText = false;
       await runTurn({
@@ -61,7 +65,8 @@ async function writeReply(
         messages,
         model,
         signal,
-        facts: factsPrompt(project, task),
+        facts: factsPrompt(project, task, codeState(project)),
+        code: code?.folder,
         onText(delta) {
           if (!hasText) writer.write({ type: "text-start", id });
           hasText = true;

@@ -2,6 +2,7 @@ import "server-only";
 import type { PlanModel, Provider } from "../contract";
 import { listAccounts } from "./accounts";
 import { modelName } from "./model-name";
+import { grokModelIds } from "./programs";
 import { run } from "./tirion";
 
 type Catalog = {
@@ -19,6 +20,10 @@ export async function listModels(): Promise<PlanModel[]> {
 }
 
 async function modelsOf(provider: Provider): Promise<PlanModel[]> {
+  if (provider === "cursor") {
+    const ids = await grokIds();
+    return ids.map((id) => ({ provider, id, name: modelName(id) }));
+  }
   const cached = await readCatalog(provider);
   if (cached.length) return cached;
   // Tirion has not asked this plan yet, or its last try failed.
@@ -34,6 +39,17 @@ async function readCatalog(provider: Provider): Promise<PlanModel[]> {
   return data.models
     .filter((model) => model.available_for_route)
     .map(({ id }) => ({ provider, id, name: modelName(id) }));
+}
+
+/** The program takes a second to start, and every message asks for the list. */
+const keptMs = 5 * 60_000;
+let known: { ids: string[]; at: number } | undefined;
+
+async function grokIds() {
+  if (known && Date.now() - known.at < keptMs) return known.ids;
+  const ids = await grokModelIds();
+  if (ids.length) known = { ids, at: Date.now() };
+  return ids;
 }
 
 const refreshing = new Map<Provider, Promise<unknown>>();

@@ -1,15 +1,19 @@
 import { z } from "zod";
 
-/** The plans a user can connect. Tirion owns the sign-in and the tokens. */
-export const providers = ["chatgpt"] as const;
+/**
+ * The plans a user can connect. The sign-in and the tokens belong to Tirion and
+ * to Grok Build, the program that Cursor plans work with.
+ */
+export const providers = ["chatgpt", "cursor"] as const;
 
 export const planNames: Record<Provider, string> = {
   chatgpt: "ChatGPT",
+  cursor: "Cursor and Grok",
 };
 
 export const accountSchema = z.object({
   provider: z.enum(providers),
-  /** `unavailable`: Tirion is missing. */
+  /** `unavailable`: its program is missing. */
   status: z.enum(["unavailable", "signed_out", "pending", "connected"]),
   /** Safe to show, such as the plan name. Never a token. */
   label: z.string().nullable(),
@@ -17,12 +21,15 @@ export const accountSchema = z.object({
   hint: z.string().nullable(),
 });
 
-/** The user opens `url` and enters `code` before `expiresAt`. */
+/** The user opens `url` before `expiresAt`, and enters `code` when there is one. */
 export const deviceLoginSchema = z.object({
   url: z.url(),
-  code: z.string(),
+  code: z.string().nullable(),
   expiresAt: z.iso.datetime(),
 });
+
+/** What agents with a model of their own and the night engine work with. */
+export const nightProvider: Provider = "chatgpt";
 
 /** A model that a connected plan offers. */
 export const planModelSchema = z.object({

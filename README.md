@@ -4,7 +4,7 @@ Moku fixes SonarQube issues on GitHub repos overnight and leaves checked PRs for
 
 ## Status
 
-The workspace UI, its API and the night engine work. The engine has done one full job in a rehearsal with stand-ins for GitHub and SonarQube, but no real night yet. Chat has no tools, so it cannot read a repo or change code. The seeded projects and tasks are sample data.
+The workspace UI, its API and the night engine work. The engine has done one full job in a rehearsal with stand-ins for GitHub and SonarQube, but no real night yet. In a conversation agents can read and search the project's code, but not change it. The seeded projects and tasks are sample data.
 
 The bell tells you when an agent has replied, a pull request is ready or a job needs you, and each notification opens the place to act.
 
@@ -23,9 +23,11 @@ pnpm seed                    # optional sample data
 pnpm dev                     # http://localhost:3000
 ```
 
-The first visit asks you to create an account. Everyone with an account shares the same projects and ChatGPT plan.
+The first visit asks you to create an account. Everyone with an account shares the same projects and connected plans.
 
 Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect it. Moku needs no API key.
+
+To try other models in conversations, you can also connect a Cursor account. Install [Grok Build](https://docs.grok.com/build/overview) (`grok`) first. A SuperGrok plan works once it is linked to a Cursor account. Nights always use ChatGPT.
 
 | Variable | Needed | Purpose |
 | --- | --- | --- |
@@ -34,6 +36,8 @@ Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.t
 | `BETTER_AUTH_URL` | Yes | The address you open Moku at. Moku refuses a login from any other address. |
 | `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
+| `MOKU_WORK_DIR` | No | Copies of your projects' code. Default: `~/.moku`. Keep it outside Moku's folder. |
+| `MOKU_GROK_HOME` | No | The Cursor sign-in. Default: `.data/grok`. |
 
 ## Connect GitHub
 
