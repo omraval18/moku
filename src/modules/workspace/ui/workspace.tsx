@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { PlansDialog } from "@/modules/accounts/ui";
+import { NotificationListener } from "@/modules/notifications/ui";
 import { AddProjectDialog } from "@/modules/projects/ui";
 import { AppSidebar } from "./app-sidebar";
 import { CommandMenu } from "./command-menu";
@@ -25,6 +26,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 md:py-2 md:pe-2">{children}</div>
       </SidebarProvider>
       <CommandMenu />
+      <NotificationListener />
       <PlansDialog
         isOpen={dialog === "plans"}
         onOpenChange={() => setDialog(null)}

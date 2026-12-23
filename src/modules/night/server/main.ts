@@ -6,6 +6,7 @@ import {
   tirionHome,
 } from "@/modules/accounts/server";
 import { createAgents } from "./agents";
+import { announcing } from "./announce";
 import { createClerk } from "./clerk";
 import { readConfig } from "./config";
 import { nightCrew } from "./crew";
@@ -84,7 +85,7 @@ const agents = createAgents({
 
 const result = await runNight({
   store,
-  log,
+  log: announcing(log, store, night),
   steps: createSteps({
     agents,
     clerk: createClerk({ repo: env.MOKU_REPO, worktrees }),

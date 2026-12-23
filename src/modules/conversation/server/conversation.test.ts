@@ -62,7 +62,7 @@ const question = (id: string, text = "Why?") => ({
 
 let taskId: string;
 const ask = (id: string, text?: string) =>
-  sendMessage(taskId, { message: question(id, text) });
+  sendMessage(taskId, { message: question(id, text) }, "me");
 const texts = async () => (await listMessages(taskId)).map(textOf);
 
 beforeEach(async () => {

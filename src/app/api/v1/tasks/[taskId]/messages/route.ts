@@ -1,3 +1,4 @@
+import { requireUser } from "@/modules/auth/server";
 import {
   listMessages,
   sendMessage,
@@ -12,5 +13,6 @@ export const GET = route({ params: taskParams }, ({ params }) =>
 
 export const POST = route(
   { params: taskParams, body: sendMessageSchema },
-  ({ params, body }) => sendMessage(params.taskId, body),
+  async ({ params, body, request }) =>
+    sendMessage(params.taskId, body, (await requireUser(request.headers)).id),
 );

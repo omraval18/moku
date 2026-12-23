@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { NotificationsBell } from "@/modules/notifications/ui";
 import { useWorkspace } from "./workspace-context";
 
 /** The conversation panel with its header, and the details beside or over it. */
@@ -32,6 +33,7 @@ export function Screen({
         <header className="flex h-14 shrink-0 items-center gap-2 px-3">
           <SidebarTrigger size="icon" aria-label="Toggle sidebar" />
           <div className="min-w-0 flex-1">{title}</div>
+          <NotificationsBell />
           {actions}
           {details && (
             <Button

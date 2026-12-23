@@ -47,6 +47,8 @@ src/
 | GET | `/api/v1/github/repos` | `Repo[]` the app may open |
 | GET, POST | `/api/v1/agents`, `/api/v1/skills` | `Agent[]` or `Skill[]`, the new one |
 | PUT, DELETE | `/api/v1/agents/:agentId`, `/api/v1/skills/:skillId` | the changed one, 204 |
+| GET, PATCH, DELETE | `/api/v1/notifications` (`?filter=`, `?cursor=`) | `NotificationPage` newest first, 204 marks read (`keys` or `until`), 204 removes (`keys`) |
+| GET | `/api/v1/notifications/stream` | server-sent `NotificationEvent`s |
 | GET | `/api/v1/skill-library?q=`, `/api/v1/skill-library/preview?id=` | `LibraryResult[]`, `LibraryPreview` from skills.sh |
 | POST | `/api/v1/skill-library/add` | the new `Skill`, if it still matches the previewed `hash` |
 
@@ -68,6 +70,14 @@ Skills from skills.sh are copies, text files only. Moku drops their scripts, hoo
 
 A reply runs on the server, one per task, and is saved when it ends, even with no page open. A page that comes back joins it. Only `DELETE …/reply` stops it. It lives in memory, so a server restart ends it. Messages sent meanwhile wait in the browser tab. Moku sends the conversation to the model itself: past 60,000 characters it summarises the older part once and keeps that in `.data/summaries`.
 
+## Notifications
+
+Call `notify(to, news)` from any process that has `DATABASE_URL`, the night engine included. It never throws. Each person has one row per `key`, so later news about the same job or conversation replaces the earlier news and is unread again. `href` says where the person can act: a path in Moku or an address on GitHub. A new kind needs an entry in `contract.ts` and one in `ui/kinds.ts`.
+
+PostgreSQL's `LISTEN` and `NOTIFY` carry the news to every web process, which has one listening connection for all its streams. That needs a direct connection, not a pooler in transaction mode. In the browser one tab holds the stream and passes events to the others. A stream ends after ten minutes and connects again, which checks the login. Rows are deleted after 60 days.
+
+Agents appear with their character. News without an agent has an icon only.
+
 ## GitHub
 
 Each Moku registers its own GitHub app through GitHub's manifest flow, and the user picks its repos. The app's private key is in `.data/github.json` and never reaches the browser, a log or an agent. Moku swaps it for tokens that last an hour. Work on a project uses a token for that one repo. The night engine uses `GH_TOKEN` when it is set, else such a token, renewed every ten minutes. The app could merge, because GitHub has no smaller right for pushing a branch, so protect `main` in the target repo.
@@ -80,4 +90,4 @@ Moku starts Tirion with a short list of environment variables and with `TIRION_D
 
 `src/proxy.ts` checks the session on every request: pages go to `/login`, the API answers 401. Only the login screens, their pictures and `/api/v1/auth` are open. On a new install every page goes to `/signup`.
 
-Accounts are for getting in, not for keeping people apart: everyone shares the projects, the agents and the ChatGPT plan. So a production build takes new accounts only with `MOKU_INVITE_CODE`. Better Auth keeps accounts and sessions in PostgreSQL, the only thing stored there: projects, tasks and messages are files in `.data`. After a change to `src/modules/auth/server/auth.ts` that adds fields or plugins, run `pnpm db:migrate`. A session lasts 30 days. `pnpm reset-password you@example.com` sets a new password and ends that account's sessions.
+Accounts are for getting in, not for keeping people apart: everyone shares the projects, the agents and the ChatGPT plan. So a production build takes new accounts only with `MOKU_INVITE_CODE`. PostgreSQL holds the accounts, sessions and notifications: projects, tasks and messages are files in `.data`. After a change to `src/modules/auth/server/auth.ts` that adds fields or plugins, run `pnpm db:migrate`. A session lasts 30 days. `pnpm reset-password you@example.com` sets a new password and ends that account's sessions.

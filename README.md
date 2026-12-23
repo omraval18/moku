@@ -6,19 +6,19 @@ Moku fixes SonarQube issues on GitHub repos overnight and leaves checked PRs for
 
 The workspace UI, its API and the night engine work. The engine has done one full job in a rehearsal with stand-ins for GitHub and SonarQube, but no real night yet. Chat has no tools, so it cannot read a repo or change code. The seeded projects and tasks are sample data.
 
-There is no sign-in yet. Run Moku locally, not on a public URL.
+The bell tells you when an agent has replied, a pull request is ready or a job needs you, and each notification opens the place to act.
 
 ## Setup
 
 You need Node 24 or later and pnpm.
 
-You need PostgreSQL for the accounts. On a Mac: `brew install postgresql@17 && brew services start postgresql@17`.
+You need PostgreSQL for the accounts and notifications. On a Mac: `brew install postgresql@17 && brew services start postgresql@17`.
 
 ```bash
 pnpm install
 createdb moku
 cp .env.example .env.local   # then set BETTER_AUTH_SECRET
-pnpm db:migrate              # creates the account tables
+pnpm db:migrate              # creates the tables
 pnpm seed                    # optional sample data
 pnpm dev                     # http://localhost:3000
 ```
@@ -29,7 +29,7 @@ Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.t
 
 | Variable | Needed | Purpose |
 | --- | --- | --- |
-| `DATABASE_URL` | Yes | The PostgreSQL database of the accounts. |
+| `DATABASE_URL` | Yes | The PostgreSQL database of the accounts and notifications. |
 | `BETTER_AUTH_SECRET` | Yes | Signs the session cookies. Make one with `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | Yes | The address you open Moku at. Moku refuses a login from any other address. |
 | `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |

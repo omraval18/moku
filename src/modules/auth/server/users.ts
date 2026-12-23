@@ -16,6 +16,13 @@ export async function userOf(headers: Headers): Promise<User | null> {
   return { id, name, email };
 }
 
+/** For a route that acts for one person. The proxy has let only users in. */
+export async function requireUser(headers: Headers): Promise<User> {
+  const user = await userOf(headers);
+  if (!user) throw new AppError("unauthorized", "Log in first.");
+  return user;
+}
+
 export const authState = async (headers: Headers): Promise<AuthState> => ({
   user: await userOf(headers),
   signUp: signUpRule(),

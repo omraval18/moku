@@ -10,6 +10,7 @@ import { modelFor, runTurn, speakerOf, tagOf } from "./crew-chat";
 import { mentionedIn } from "./handoff";
 import { saveReply, saveUserMessage } from "./history";
 import type { SendMessage } from "./message-schema";
+import { tellSender } from "./news";
 import { textOf } from "./preview";
 import { factsPrompt } from "./prompt";
 import { startReply } from "./replies";
@@ -18,14 +19,19 @@ import { startReply } from "./replies";
  * Stores the message and streams the crew's reply, which is written to its end
  * even when nobody reads it. `stopReply` ends it early and keeps the text.
  */
-export const sendMessage = (taskId: string, input: SendMessage) =>
+export const sendMessage = (
+  taskId: string,
+  input: SendMessage,
+  userId: string,
+) =>
   startReply(taskId, input.message.id, (signal) =>
-    writeReply(taskId, input, signal),
+    writeReply(taskId, input, userId, signal),
   );
 
 async function writeReply(
   taskId: string,
   { message: incoming, model }: SendMessage,
+  userId: string,
   signal: AbortSignal,
 ) {
   const task = await getTask(taskId);
@@ -37,6 +43,7 @@ async function writeReply(
   // Without a model nothing is stored.
   const speakerModel = await modelFor(speaker, model);
   const history = await saveUserMessage(taskId, question);
+  let failure: string | undefined;
 
   return createUIMessageStream<MokuMessage>({
     originalMessages: history,
@@ -74,15 +81,21 @@ async function writeReply(
     },
     onError(error) {
       console.error(error);
-      return error instanceof AppError
-        ? error.message
-        : "Moku could not get an answer from the model. Try again.";
+      failure =
+        error instanceof AppError
+          ? error.message
+          : "Moku could not get an answer from the model. Try again.";
+      return failure;
     },
     onEnd: async ({ responseMessage }) => {
-      if (!textOf(responseMessage).trim()) return;
-      // Whoever stopped the reply was looking at it, so it is not news.
       const reply = finished(responseMessage);
-      await saveReply(taskId, incoming.id, reply, !signal.aborted);
+      // Whoever stopped the reply was looking at it, so it is not news.
+      const isNews = !signal.aborted;
+      const hasText = Boolean(textOf(reply).trim());
+      if (hasText) await saveReply(taskId, incoming.id, reply, isNews);
+      if (!isNews || !(hasText || failure)) return;
+      const agent = tagOf(speaker);
+      await tellSender(userId, { task, project, agent, reply, failure });
     },
   });
 }

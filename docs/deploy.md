@@ -71,7 +71,7 @@ Open Plans and press Connect, then enter the code on the ChatGPT page. If ChatGP
 
 ## 4. Run a night
 
-Add your project in the app and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`:
+Add your project in the app and check its crew. Then, as root, write `/etc/moku.env` with mode 600 and the night engine variables from `.env.example`. Copy the `DATABASE_URL` line from `.env.local` into it as well, or the app cannot tell you when a pull request is ready:
 
 ```bash
 cp /home/moku/moku/deploy/moku.service /etc/systemd/system/

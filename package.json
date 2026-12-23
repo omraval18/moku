@@ -14,7 +14,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/migrate.ts",
     "reset-password": "tsx --env-file-if-exists=.env.local --conditions=react-server scripts/reset-password.ts",
     "test": "vitest run",
-    "night": "tsx --conditions=react-server src/modules/night/server/main.ts",
+    "night": "tsx --env-file-if-exists=.env.local --conditions=react-server src/modules/night/server/main.ts",
     "night:report": "tsx --conditions=react-server src/modules/night/server/report/main.ts"
   },
   "dependencies": {

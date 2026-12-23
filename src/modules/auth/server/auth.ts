@@ -1,7 +1,7 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
-import { Pool } from "pg";
+import { db } from "@/shared/server";
 import { authPath, maxPassword, minPassword } from "../contract";
 import { checkInvite } from "./invite";
 
@@ -10,7 +10,7 @@ const tenIn10Minutes = { window: 600, max: 10 };
 export const auth = betterAuth({
   appName: "Moku",
   basePath: authPath,
-  database: new Pool({ connectionString: process.env.DATABASE_URL }),
+  database: db,
   emailAndPassword: {
     enabled: true,
     minPasswordLength: minPassword,

@@ -1,4 +1,6 @@
 import "server-only";
+import { replyKey } from "@/modules/notifications/contract";
+import { withdraw } from "@/modules/notifications/server";
 import { deleteTask, getTask, recordActivity } from "@/modules/tasks/server";
 import { AppError, jsonFile } from "@/shared/server";
 import type { MokuMessage } from "../contract";
@@ -19,6 +21,7 @@ export async function deleteConversation(taskId: string): Promise<void> {
   await stopReply(taskId);
   await deleteTask(taskId);
   await Promise.all([history(taskId).remove(), forgetSummary(taskId)]);
+  await withdraw(replyKey(taskId));
 }
 
 /**

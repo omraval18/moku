@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useSendMessage } from "@/modules/conversation/client";
 import { Composer } from "@/modules/conversation/ui";
@@ -21,14 +21,32 @@ import { Screen } from "./screen";
 import { ScreenSkeleton } from "./screen-skeleton";
 import { useWorkspace } from "./workspace-context";
 
+/** `?project=` and `?draft=` fill it in, so a notification can link to a question. */
 export function NewTaskScreen() {
+  const query = useSearchParams();
+  return (
+    <NewTask
+      key={query.toString()}
+      wantedId={query.get("project") ?? undefined}
+      firstDraft={query.get("draft") ?? ""}
+    />
+  );
+}
+
+type Props = { wantedId?: string; firstDraft: string };
+
+function NewTask({ wantedId, firstDraft }: Props) {
   const router = useRouter();
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(firstDraft);
   const { projectId, setProjectId, setDialog } = useWorkspace();
   const projects = useProjects();
   const tasks = useTasks();
   const createTask = useCreateTask();
   const send = useSendMessage();
+
+  useEffect(() => {
+    if (wantedId) setProjectId(wantedId);
+  }, [wantedId, setProjectId]);
 
   if (projects.isPending || tasks.isPending) return <ScreenSkeleton />;
   if (!projects.data) {
