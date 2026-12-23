@@ -2,6 +2,12 @@
 
 Moku fixes SonarQube issues on GitHub repos overnight and leaves checked PRs for the morning. You work from an inbox of tasks. Each task is a conversation about one project.
 
+## Demo
+
+[![Watch the full walkthrough of Moku](docs/walkthrough.jpg)](https://youtu.be/2CiHRXiNzls)
+
+[Watch the full walkthrough](https://youtu.be/2CiHRXiNzls) (4:32): setup, a task from question to pull request, reviews, your own agents and skills, and a night that is killed and goes on.
+
 ## Status
 
 The workspace UI, its API and the night engine work. In its [first real run](runs/README.md) it took 7 jobs on a test repo, left 5 pull requests ready and 2 for a person, and went on from its checkpoint after it was killed. In a conversation the main agent stays free to talk and hands work to subagents, which run in the background in threads of their own. They read the project's code, change it and run its checks in a copy of their own. You see every step and diff, and open the pull request with a button. You can also pick SonarQube issues from a list and hand them to the crew. The seeded projects and tasks are sample data.
