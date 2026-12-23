@@ -7,6 +7,7 @@ import {
   type LucideIcon,
   MessageSquareWarningIcon,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Art } from "@/shared/ui/art";
 import { cx } from "@/utils/cx";
 import type { Pull, PullState } from "../contract";
@@ -20,16 +21,22 @@ const states: Record<PullState, [LucideIcon, string]> = {
   open: [GitPullRequestIcon, "Waiting for review"],
 };
 
-export function PullRow({ pull }: { pull: Pull }) {
+export function PullRow({
+  pull,
+  onReview,
+}: {
+  pull: Pull;
+  onReview: () => void;
+}) {
   const [Icon, label] = states[pull.state];
   const needsPerson = pull.state === "failing" || pull.state === "changes";
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <a
         href={pull.url}
         target="_blank"
         rel="noreferrer"
-        className="-mx-2 flex items-start gap-2 rounded-lg p-2 outline-none transition-colors duration-150 hover:bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-ring"
+        className="-ms-2 flex min-w-0 flex-1 items-start gap-2 rounded-lg p-2 outline-none transition-colors duration-150 hover:bg-background-tertiary-default focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Icon
           aria-hidden
@@ -58,6 +65,9 @@ export function PullRow({ pull }: { pull: Pull }) {
           </>
         )}
       </a>
+      <Button variant="ghost" size="sm" className="-me-2" onClick={onReview}>
+        Review<span className="sr-only"> #{pull.number}</span>
+      </Button>
     </li>
   );
 }

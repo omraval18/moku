@@ -22,17 +22,20 @@ export function ChangesBar({
   taskId,
   isBusy,
   checkOf,
+  review,
 }: {
   taskId: string;
   /** The crew may still change more. */
   isBusy: boolean;
   /** Shows how the pull request did, once GitHub has the newest of it. */
   checkOf: (pull: number) => ReactNode;
+  /** What to do with the review of someone else's pull request. */
+  review: ReactNode;
 }) {
   const { data: changes } = useChanges(taskId);
   const publish = usePublishChanges(taskId);
   if (!changes?.files.length) return null;
-  const { files, pull, isPushed } = changes;
+  const { files, pull, isPushed, isReview } = changes;
 
   const send = () =>
     publish.mutate(undefined, {
@@ -71,6 +74,7 @@ export function ChangesBar({
             <span className="sr-only">Pull request </span>#{pull.number}
           </a>
         )}
+        {isReview && review}
         {!(pull && isPushed) && (
           <Button disabled={isBusy || publish.isPending} onClick={send}>
             {!pull && <GitPullRequestArrowIcon />}

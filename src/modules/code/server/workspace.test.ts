@@ -10,6 +10,7 @@ import { changesOf, publishChanges } from "./changes";
 import { codeFor } from "./code";
 import { git, gitFor } from "./git";
 import { copyPushed, pushedWork } from "./pushed";
+import { openPullWorkspace } from "./review";
 import { storeOf } from "./snapshot";
 import {
   commitWork,
@@ -110,4 +111,38 @@ test("keeps a conversation's changes on a branch of its own", async () => {
   await removeWorkspace(task.id);
   expect(await workspaceFolder(task.id)).toBeNull();
   expect((await changesOf(task.id)).files).toEqual([]);
+});
+
+test("reviews someone's pull request and pushes to its branch", async () => {
+  vi.stubEnv("MOKU_WORK_DIR", await mkdtemp(path.join(tmpdir(), "moku-work-")));
+  const remote = await fillStore({ "app.ts": "one\n" });
+  const at = ["-C", remote, "-c", "user.name=b", "-c", "user.email=b@c"];
+  const base = await git(...at, "rev-parse", "HEAD");
+  await git(...at, "switch", "-q", "-c", "feature");
+  await writeFile(path.join(remote, "app.ts"), "two\n");
+  await git(...at, "commit", "-q", "-am", "Theirs");
+  const commit = await git(...at, "rev-parse", "HEAD");
+  await git(...at, "switch", "-q", "--detach");
+
+  await openPullWorkspace(project, task, 3, {
+    ...{ title: "Two", url: "https://github.com/org/app/pull/3", commits: 1 },
+    ...{ commit, branch: "feature", isFork: false, base, baseBranch: "main" },
+  });
+  const seen = await changesOf(task.id);
+  expect(seen).toMatchObject({ isReview: true, isPushed: true });
+  expect(seen.files[0].patch).toMatch("-one\n+two");
+  expect(await pushedWork(task.id)).toMatchObject({ branch: "feature" });
+
+  const folder = (await workspaceFolder(task.id)) as string;
+  await writeFile(path.join(folder, "app.ts"), "three\n");
+  vi.mocked(openPull).mockImplementation(async (_, { head }, push) => {
+    expect(head).toBe("feature");
+    await push();
+    return { number: 3, url: "https://github.com/org/app/pull/3" };
+  });
+  await publishChanges(project, task);
+  expect(await git(...at, "log", "--format=%an", "-2", "feature")).toBe(
+    "Moku\nb",
+  );
+  await removeWorkspace(task.id);
 });

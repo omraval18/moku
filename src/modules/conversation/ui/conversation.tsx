@@ -16,6 +16,7 @@ import {
 } from "../client";
 import { Composer } from "./composer";
 import { MessageList } from "./message-list";
+import { PostReviewButton } from "./post-review-button";
 import { QueuedMessages } from "./queued-messages";
 import { ReplyError } from "./reply-error";
 import { ThreadHeader } from "./thread-header";
@@ -41,8 +42,10 @@ export function Conversation(props: Props) {
   );
   const isWriting = useFreshChanges(taskId);
   const stopThread = useStopThread(taskId);
-  const thread = useThreads(taskId).data?.threads.find(
-    ({ id }) => id === threadId,
+  const threads = useThreads(taskId).data?.threads ?? [];
+  const thread = threads.find(({ id }) => id === threadId);
+  const isAtWork = threads.some(
+    ({ state }) => state === "working" || state === "queued",
   );
   const main = useCrew(project.id).members[0];
   const canStop = chat.isBusy || Boolean(threadId && chat.isRemote);
@@ -109,6 +112,19 @@ export function Conversation(props: Props) {
         <ChangesBar
           taskId={taskId}
           isBusy={isWriting}
+          review={
+            !threadId && (
+              <PostReviewButton
+                key={messages.at(-1)?.id}
+                taskId={taskId}
+                isDisabled={
+                  isAtWork ||
+                  chat.isBusy ||
+                  messages.at(-1)?.role !== "assistant"
+                }
+              />
+            )
+          }
           checkOf={(pull) => (
             <PullScanRow
               taskId={taskId}

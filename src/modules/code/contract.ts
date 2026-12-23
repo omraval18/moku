@@ -41,4 +41,6 @@ export type Changes = {
   pull: { number: number; url: string } | null;
   /** Whether GitHub has the newest of it. */
   isPushed: boolean;
+  /** The pull request is someone else's, and the crew looks at it. */
+  isReview: boolean;
 };

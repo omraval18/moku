@@ -1,5 +1,6 @@
 import "server-only";
 import type { CrewMember } from "@/modules/agents/server";
+import type { FileChange } from "@/modules/code/contract";
 import {
   changesOf,
   codeFor,
@@ -16,6 +17,22 @@ import { planOf } from "./model";
 import { factsPrompt } from "./prompt";
 import { scanFacts } from "./scan-facts";
 import { threadFacts } from "./thread-facts";
+
+const maxPatches = 30_000;
+const withoutPatch = ({ path, added, removed }: FileChange) => ({
+  path,
+  added,
+  removed,
+});
+
+/** Diffs until there is enough of them. The rest only by name. */
+function shortened(files: FileChange[]) {
+  let left = maxPatches;
+  return files.map((file) => {
+    left -= file.patch.length;
+    return left < 0 ? withoutPatch(file) : file;
+  });
+}
 
 export type Workplace = Awaited<ReturnType<typeof workplaceFor>>;
 
@@ -57,21 +74,16 @@ export async function workplaceFor(
     /** Nothing when the packages are there, or when the repo has none. */
     packages: () => preparePackages(task.id),
     async facts(agent: CrewMember, isWriter: boolean) {
-      const [{ files, pull }, threads, sonarQube] = await Promise.all([
-        changesOf(task.id),
-        threadFacts(task.id),
-        scanFacts(project, task.id),
-      ]);
+      const [{ files, pull, isReview }, threads, sonarQube] = await Promise.all(
+        [changesOf(task.id), threadFacts(task.id), scanFacts(project, task.id)],
+      );
       return factsPrompt({
         project,
         task,
         code: codeState(project),
-        changes: files.map(({ path, added, removed }) => ({
-          path,
-          added,
-          removed,
-        })),
-        pull,
+        // Whoever writes sees the files. The others need to know what changed.
+        changes: isWriter ? files.map(withoutPatch) : shortened(files),
+        pull: pull && { ...pull, isReview },
         threads,
         sonarQube,
         isWriter,

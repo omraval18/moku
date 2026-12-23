@@ -5,7 +5,7 @@ import type { Task } from "@/modules/tasks/contract";
 import { AppError } from "@/shared/server";
 import type { Changes, FileChange } from "../contract";
 import { gitFor } from "./git";
-import { pushedCommit, pushedRef } from "./pushed";
+import { pushedCommit, pushedRef, remoteBranch } from "./pushed";
 import { commitWork, gitIn, workspaceFile } from "./workspace";
 
 const maxPatch = 20_000;
@@ -13,7 +13,15 @@ const maxPatch = 20_000;
 /** What the agents changed in a conversation, against where they started. */
 export async function changesOf(taskId: string): Promise<Changes> {
   const known = await workspaceFile(taskId).read();
-  if (!known) return { files: [], branch: null, pull: null, isPushed: false };
+  if (!known) {
+    return {
+      files: [],
+      branch: null,
+      pull: null,
+      isPushed: false,
+      isReview: false,
+    };
+  }
   const { run } = gitIn(taskId, known);
   const plain = ["--no-color", "--no-ext-diff", "--no-textconv"];
   const [patch, head, pushed] = await Promise.all([
@@ -26,6 +34,7 @@ export async function changesOf(taskId: string): Promise<Changes> {
     branch: known.branch,
     pull: known.pull ?? null,
     isPushed: head === pushed,
+    isReview: Boolean(known.reviewed),
   };
 }
 
@@ -55,11 +64,18 @@ export async function publishChanges(project: Project, task: Task) {
   if (!known || !files.length) {
     throw new AppError("conflict", "There are no changes to publish.");
   }
+  if (known.reviewed?.isFork) {
+    throw new AppError(
+      "conflict",
+      "This pull request comes from a fork, where Moku can't push.",
+    );
+  }
+  const branch = remoteBranch(known);
   // Asks for the token first, so a missing connection says so by name.
   const pull = await openPull(
     project.repo,
     {
-      head: known.branch,
+      head: branch,
       base: known.baseBranch,
       title: task.title,
       body: `Made in a Moku conversation.\n\n${files.map(({ path }) => `- \`${path}\``).join("\n")}\n\nA person reviews and merges. Moku never merges.`,
@@ -67,7 +83,7 @@ export async function publishChanges(project: Project, task: Task) {
     async () => {
       const { url, run } = await gitFor(project.repo);
       const { where } = gitIn(task.id, known);
-      const target = `HEAD:refs/heads/${known.branch}`;
+      const target = `HEAD:refs/heads/${branch}`;
       await run(...where, "push", "-q", url, target).catch(() => {
         throw new AppError("internal", "GitHub did not take the branch.");
       });

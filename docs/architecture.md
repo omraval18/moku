@@ -42,6 +42,7 @@ src/
 | GET, DELETE | `/api/v1/tasks/:taskId/threads/:threadId/reply` | like `reply`, 204 stops the thread |
 | GET | `/api/v1/tasks/:taskId/changes` | `Changes`: what the agents changed in it, as diffs |
 | POST | `/api/v1/tasks/:taskId/pull` | `Changes` after the branch is on GitHub with a draft pull request |
+| POST | `/api/v1/tasks/:taskId/pull/review` | `{ url }` of the review on GitHub: the main agent's last message |
 | GET, POST | `/api/v1/tasks/:taskId/scan` | like the project's `scan`, for the conversation's pull request |
 | GET | `/api/v1/accounts` | `Account[]` |
 | POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (`chatgpt` or `cursor`), 204 cancels |
@@ -49,6 +50,7 @@ src/
 | GET | `/api/v1/models` | `PlanModel[]` of the connected plans |
 | GET, PUT | `/api/v1/projects/:projectId/crew` | `Crew`: main agent, subagents, project instructions |
 | GET | `/api/v1/projects/:projectId/pulls` | `Pull[]`, the open pull requests |
+| POST | `/api/v1/projects/:projectId/pulls/:number/review` | the new `Task` that reviews it |
 | POST | `/api/v1/projects/:projectId/issues` | the new `Issue` on GitHub |
 | GET, DELETE | `/api/v1/github` | `GitHubConnection`, 204 disconnects |
 | POST | `/api/v1/github/app` | `AppForm`, which the browser posts to GitHub |
@@ -91,6 +93,8 @@ In a thread an implementer reads, edits and runs commands. A crew without one le
 - Moku installs the packages, once per copy and without the repo's scripts. Repos that use Yarn get none.
 - "Open pull request" is refused while a thread is changing code or waiting to.
 - "Open pull request" pushes the branch and opens a draft. Nothing is pushed before that, never to the default branch, and Moku never merges.
+- "Review" next to a pull request starts a conversation whose copy is that pull request (`code/server/review.ts`). SonarQube scans it like one of ours. "Post review" puts the main agent's last message under it as a comment, never as an approval, and "Update" pushes fixes to its branch unless it comes from a fork.
+- Agents that only read get the diffs in the facts, up to 30,000 characters.
 - The copy is deleted with its conversation.
 
 A run may take two hours and 400 model requests, or 20 minutes and 80 for an agent that only reads (`limits` in `conversation/server/agent-run.ts`).

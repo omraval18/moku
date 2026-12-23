@@ -13,9 +13,16 @@ import {
 } from "./outside";
 import { keepQueue, restoreQueue, retryWithQueue } from "./queue";
 
+import { usePostReview, useReviewPull } from "./review";
 import { useServerReply } from "./use-server-reply";
 
-export { useChatModel, usePrefetchConversation, useSendMessage };
+export {
+  useChatModel,
+  usePostReview,
+  usePrefetchConversation,
+  useReviewPull,
+  useSendMessage,
+};
 export type { ConversationRef };
 export {
   threadPath,

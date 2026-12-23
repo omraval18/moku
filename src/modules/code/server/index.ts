@@ -4,6 +4,7 @@ export { changesOf, publishChanges } from "./changes";
 export { codeFor, codeState, refreshCode } from "./code";
 export { type Command, detectCommands } from "./commands";
 export { copyPushed, pushedWork } from "./pushed";
+export { openPullWorkspace } from "./review";
 export { type Snapshot, workRoot } from "./snapshot";
 export {
   commitWork,

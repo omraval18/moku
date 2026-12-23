@@ -5,6 +5,7 @@ export { listMessages } from "./history";
 export { isWriting } from "./lanes";
 export { sendMessageSchema } from "./message-schema";
 export { joinReply, stopReply } from "./replies";
+export { reviewPull, sendReview } from "./review-pull";
 export { sendMessage } from "./send-message";
 export {
   joinThread,

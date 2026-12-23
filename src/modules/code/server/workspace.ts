@@ -19,6 +19,8 @@ export type Workspace = {
   base: string;
   baseBranch: string;
   pull?: { number: number; url: string };
+  /** For the review of someone's pull request: its own branch on GitHub. */
+  reviewed?: { branch: string; isFork: boolean };
 };
 
 export const workspaceFile = (taskId: string) =>

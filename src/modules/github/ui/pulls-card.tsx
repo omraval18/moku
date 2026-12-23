@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FactCard } from "@/shared/ui/fact-card";
 import { useIsGitHubReady, usePulls } from "../client";
+import type { Pull } from "../contract";
 import { IssueDialog } from "./issue-dialog";
 import { PullRow } from "./pull-row";
 
@@ -13,9 +14,11 @@ import { PullRow } from "./pull-row";
 export function PullsCard({
   projectId,
   repo,
+  onReview,
 }: {
   projectId: string;
   repo: string;
+  onReview: (pull: Pull) => void;
 }) {
   const isReady = useIsGitHubReady();
   const pulls = usePulls(projectId);
@@ -40,7 +43,11 @@ export function PullsCard({
           <>
             <ul className="flex flex-col">
               {pulls.data.map((pull) => (
-                <PullRow key={pull.number} pull={pull} />
+                <PullRow
+                  key={pull.number}
+                  pull={pull}
+                  onReview={() => onReview(pull)}
+                />
               ))}
             </ul>
             <Button variant="outline" onClick={() => setIsOpen(true)}>

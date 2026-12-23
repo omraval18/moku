@@ -41,6 +41,9 @@ export async function getSonar(): Promise<SonarConnection> {
 const hostHint =
   "The SonarQube account of this Moku does not work. Whoever runs Moku can check MOKU_SONAR_TOKEN.";
 
+const noneHint =
+  "The SonarQube account has no organization where Moku may create projects. Create a free one at sonarcloud.io/create-organization, then try again.";
+
 let included: Promise<StoredSonar> | undefined;
 
 /** Found once, because every scan and screen asks for it. */
@@ -65,7 +68,7 @@ async function lookUp(token: string, wanted?: string): Promise<StoredSonar> {
     ? organizations.find(({ key }) => key === wanted)
     : organizations[0];
   if (!organization) {
-    throw new AppError("conflict", hostHint);
+    throw new AppError("conflict", organizations.length ? hostHint : noneHint);
   }
   return { token, organization, organizations };
 }
