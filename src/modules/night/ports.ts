@@ -2,11 +2,13 @@ import type { NightJob, SonarIssue, StepName } from "./contract";
 
 /**
  * How a step ends. `retry` counts one try and hands `reason` to Fixer, `wait`
- * runs the step again without counting, `stop` ends the night: the code is wrong.
+ * runs the step again without counting, `park` leaves the job to a person, and
+ * `stop` ends the night: the code is wrong.
  */
-export type StepOutcome =
-  | { kind: "done"; changes?: Partial<NightJob> }
-  | { kind: "retry" | "wait" | "stop"; reason: string };
+export type StepOutcome = { changes?: Partial<NightJob> } & (
+  | { kind: "done" }
+  | { kind: "retry" | "wait" | "park" | "stop"; reason: string }
+);
 
 /** Every step must be safe to run twice, because a kill repeats the last one. */
 export type Step = (job: NightJob) => Promise<StepOutcome>;
