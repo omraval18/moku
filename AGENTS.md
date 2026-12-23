@@ -2,6 +2,8 @@
 
 Read [docs/architecture.md](docs/architecture.md) before you change code. It sets the module boundaries and the API rules. Where the BoardUI section below conflicts with it, it wins: components come from shadcn (`src/components/ui`), and BoardUI supplies only the colour tokens, type scale and motion. Merge classes with `cx` from `@/utils/cx`, because `cn` drops BoardUI's text styles.
 
+[docs/brief.md](docs/brief.md) says what Moku is, what is left to build and how to work: who owns which folder, few tests, and commits authored by the repo owner with no AI attribution.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
