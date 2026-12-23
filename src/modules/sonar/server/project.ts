@@ -53,5 +53,9 @@ export async function ensureProject(
   return project;
 }
 
-export const issuesUrl = (project: string) =>
-  `${sonarUrl}/project/issues?${new URLSearchParams({ id: project, issueStatuses: "OPEN,CONFIRMED" })}`;
+export const issuesUrl = (project: string, pull?: number) =>
+  `${sonarUrl}/project/issues?${new URLSearchParams({
+    id: project,
+    issueStatuses: "OPEN,CONFIRMED",
+    ...(pull && { pullRequest: String(pull) }),
+  })}`;

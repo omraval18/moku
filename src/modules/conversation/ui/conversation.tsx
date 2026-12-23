@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCrew } from "@/modules/agents/client";
 import { ChangesBar } from "@/modules/code/ui";
+import { PullScanRow } from "@/modules/sonar/ui";
 import { Notice } from "@/shared/ui/notice";
 import {
   useConversation,
@@ -105,7 +106,17 @@ export function Conversation(props: Props) {
       {body()}
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
         {!threadId && <ThreadsBar taskId={taskId} />}
-        <ChangesBar taskId={taskId} isBusy={isWriting} />
+        <ChangesBar
+          taskId={taskId}
+          isBusy={isWriting}
+          checkOf={(pull) => (
+            <PullScanRow
+              taskId={taskId}
+              pull={pull}
+              onFix={(request) => send(taskId, request)}
+            />
+          )}
+        />
         <QueuedMessages
           messages={chat.queued}
           isPaused={!chat.isBusy}

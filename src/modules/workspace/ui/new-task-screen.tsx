@@ -1,24 +1,18 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { useSendMessage } from "@/modules/conversation/client";
 import { Composer } from "@/modules/conversation/ui";
 import { useProjects } from "@/modules/projects/client";
 import { ProjectSelect } from "@/modules/projects/ui";
-import {
-  taskPath,
-  titleFrom,
-  useCreateTask,
-  useTasks,
-} from "@/modules/tasks/client";
+import { useTasks } from "@/modules/tasks/client";
 import { Art } from "@/shared/ui/art";
 import { Notice } from "@/shared/ui/notice";
 import { DetailsPanel } from "./details-panel";
 import { ProjectHero } from "./project-hero";
 import { Screen } from "./screen";
 import { ScreenSkeleton } from "./screen-skeleton";
+import { useStartConversation } from "./use-start-conversation";
 import { useWorkspace } from "./workspace-context";
 
 /** `?project=` and `?draft=` fill it in, so a notification can link to a question. */
@@ -36,13 +30,11 @@ export function NewTaskScreen() {
 type Props = { wantedId?: string; firstDraft: string };
 
 function NewTask({ wantedId, firstDraft }: Props) {
-  const router = useRouter();
   const [draft, setDraft] = useState(firstDraft);
   const { projectId, setProjectId, setDialog } = useWorkspace();
   const projects = useProjects();
   const tasks = useTasks();
-  const createTask = useCreateTask();
-  const send = useSendMessage();
+  const { start, isStarting } = useStartConversation();
 
   useEffect(() => {
     if (wantedId) setProjectId(wantedId);
@@ -83,22 +75,6 @@ function NewTask({ wantedId, firstDraft }: Props) {
     );
   }
 
-  const start = (text: string) =>
-    createTask.mutate(
-      { projectId: project.id, title: titleFrom(text) },
-      {
-        onSuccess: (task) => {
-          send(task.id, text);
-          setDraft("");
-          router.push(taskPath(task.id));
-        },
-        onError: (error) =>
-          toast.error("Couldn't start the conversation", {
-            description: error.message,
-          }),
-      },
-    );
-
   return (
     <Screen
       title={
@@ -106,15 +82,18 @@ function NewTask({ wantedId, firstDraft }: Props) {
       }
       details={<DetailsPanel project={project} />}
     >
-      <ProjectHero project={project} />
+      <ProjectHero
+        project={project}
+        onFix={(request) => start(project.id, request)}
+      />
       <div className="mx-auto w-full max-w-188 p-2 pt-0">
         <Composer
           projectId={project.id}
           placeholder={`Message the crew about ${project.name}`}
           value={draft}
           onChange={setDraft}
-          onSubmit={start}
-          isDisabled={createTask.isPending}
+          onSubmit={(text) => start(project.id, text, () => setDraft(""))}
+          isDisabled={isStarting}
         >
           <ProjectSelect
             projects={projects.data}

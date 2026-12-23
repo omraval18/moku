@@ -14,6 +14,7 @@ import type { Task } from "@/modules/tasks/contract";
 import type { ChatModel } from "../contract";
 import { planOf } from "./model";
 import { factsPrompt } from "./prompt";
+import { scanFacts } from "./scan-facts";
 import { threadFacts } from "./thread-facts";
 
 export type Workplace = Awaited<ReturnType<typeof workplaceFor>>;
@@ -56,9 +57,10 @@ export async function workplaceFor(
     /** Nothing when the packages are there, or when the repo has none. */
     packages: () => preparePackages(task.id),
     async facts(agent: CrewMember, isWriter: boolean) {
-      const [{ files, pull }, threads] = await Promise.all([
+      const [{ files, pull }, threads, sonarQube] = await Promise.all([
         changesOf(task.id),
         threadFacts(task.id),
+        scanFacts(project, task.id),
       ]);
       return factsPrompt({
         project,
@@ -71,6 +73,7 @@ export async function workplaceFor(
         })),
         pull,
         threads,
+        sonarQube,
         isWriter,
         writers: writers.map(({ id, name }) =>
           id === agent.id ? "You yourself" : name,

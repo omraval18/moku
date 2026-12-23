@@ -1,21 +1,17 @@
 import "server-only";
-import { cp } from "node:fs/promises";
-import path from "node:path";
-import { z } from "zod";
-import { codeFor, codeState } from "@/modules/code/server";
-import type { Project } from "@/modules/projects/contract";
 import { AppError, jsonFile } from "@/shared/server";
-import type { ProjectScan } from "../contract";
+import type { Scan } from "../contract";
 import { type StoredSonar, storedSonar } from "./connection";
-import { ensureProject, issuesUrl } from "./project";
+import { searchIssues } from "./issues";
+import { issuesUrl } from "./project";
 import { createRequest, SonarError } from "./request";
-import { runScan, withFolder } from "./scan";
+import { runScan, type ScanOrder } from "./scan";
 
-/** How the last scan ended, and what it looked at. */
-type Last = { of: string; result: ProjectScan };
+/** How the last scan ended, and which commit it looked at. */
+type Last = { of: string; result: Scan };
 
-const last = (projectId: string) =>
-  jsonFile<Last | null>(["scans", projectId], null);
+/** `id` is a project's, or a task's for its pull request. */
+const last = (id: string) => jsonFile<Last | null>(["scans", id], null);
 
 // Dev reloads re-evaluate this module and must not scan twice.
 const shared = globalThis as {
@@ -24,10 +20,18 @@ const shared = globalThis as {
 shared.mokuScans ??= { running: new Set(), queue: Promise.resolve() };
 const scans = shared.mokuScans;
 
-const countPage = z.object({ paging: z.object({ total: z.number() }) });
+type Job = {
+  id: string;
+  /** For the log. */
+  name: string;
+  commit: string;
+  scan: (connection: StoredSonar) => Promise<{ commit: string; result: Scan }>;
+};
 
 /** Answers at once, and scans a commit that SonarQube has not seen. */
-export async function scanState(project: Project): Promise<ProjectScan> {
+export async function lastScan(
+  find: () => Promise<Job | null> | Job | null,
+): Promise<Scan> {
   let connection: StoredSonar | null;
   try {
     connection = await storedSonar();
@@ -36,65 +40,57 @@ export async function scanState(project: Project): Promise<ProjectScan> {
     return { state: "failed", reason: error.message };
   }
   if (!connection) return { state: "off" };
-  if (scans.running.has(project.id)) return { state: "scanning" };
-  const code = codeState(project);
-  if (code.state !== "ready") return { state: "waiting" };
-
-  const known = await last(project.id).read();
-  const of = `${connection.organization.key}@${code.commit}`;
-  if (known?.of === of) return known.result;
-  startScan(project, connection);
+  const job = await find();
+  if (!job) return { state: "waiting" };
+  if (scans.running.has(job.id)) return { state: "scanning" };
+  const known = await last(job.id).read();
+  if (known?.of === markOf(connection, job.commit)) return known.result;
+  start(job, connection);
   return { state: "scanning" };
 }
 
-/** Forgets the last result, for a try again. */
-export async function scanAgain(project: Project): Promise<ProjectScan> {
-  if (!scans.running.has(project.id)) await last(project.id).remove();
-  return scanState(project);
+/** For a try again, and when what was scanned is gone. */
+export async function forgetScan(id: string) {
+  if (!scans.running.has(id)) await last(id).remove();
 }
+
+const markOf = ({ organization }: StoredSonar, commit: string) =>
+  `${organization.key}@${commit}`;
 
 /** One at a time: a scan takes a lot of memory. */
-function startScan(project: Project, connection: StoredSonar) {
-  if (scans.running.has(project.id)) return;
-  scans.running.add(project.id);
+function start(job: Job, connection: StoredSonar) {
+  if (scans.running.has(job.id)) return;
+  scans.running.add(job.id);
   scans.queue = scans.queue
-    .then(() => scan(project, connection))
-    .catch((error) => console.error(`No scan of ${project.repo}:`, error))
-    .finally(() => scans.running.delete(project.id));
+    .then(() => run(job, connection))
+    .catch((error) => console.error(`No scan of ${job.name}:`, error))
+    .finally(() => scans.running.delete(job.id));
 }
 
-async function scan(project: Project, connection: StoredSonar) {
-  const code = await codeFor(project);
-  if (!code) return;
-  const result = await scanFolder(project, connection, code).catch(
-    (error: Error): ProjectScan => {
-      console.error(`Scan of ${project.repo} failed: ${error.message}`);
+async function run(job: Job, connection: StoredSonar) {
+  const { commit, result } = await job
+    .scan(connection)
+    .catch((error: Error): { commit: string; result: Scan } => {
+      console.error(`Scan of ${job.name} failed: ${error.message}`);
       const { message } =
         error instanceof SonarError ? error.toAppError() : error;
-      return { state: "failed", reason: message };
-    },
-  );
-  const of = `${connection.organization.key}@${code.commit}`;
-  await last(project.id).update(() => ({ of, result }));
+      return {
+        commit: job.commit,
+        result: { state: "failed", reason: message },
+      };
+    });
+  const of = markOf(connection, commit);
+  await last(job.id).update(() => ({ of, result }));
 }
 
-const scanFolder = (
-  { repo }: Project,
-  connection: StoredSonar,
-  code: { folder: string; branch: string },
-) =>
-  withFolder(async (base): Promise<ProjectScan> => {
-    const project = await ensureProject(connection, repo, code.branch);
-    // Agents read the original, which must stay as it is.
-    const folder = path.join(base, "code");
-    await cp(code.folder, folder, { recursive: true });
-    await runScan({ connection, project, folder });
-    const { paging } = countPage.parse(
-      await createRequest(connection)("/api/issues/search", {
-        componentKeys: project,
-        resolved: "false",
-        ps: "1",
-      }),
-    );
-    return { state: "ready", issues: paging.total, url: issuesUrl(project) };
+/** Scans a folder and reads what SonarQube found in it. */
+export async function scanFolder(order: ScanOrder): Promise<Scan> {
+  const { connection, project, pullRequest } = order;
+  const gate = await runScan(order);
+  const found = await searchIssues(createRequest(connection), project, {
+    ...{ ps: "100", s: "SEVERITY", asc: "false" },
+    ...(pullRequest && { pullRequest: String(pullRequest.number) }),
   });
+  const url = issuesUrl(project, pullRequest?.number);
+  return { state: "ready", ...found, gate, url };
+}

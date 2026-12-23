@@ -3,6 +3,7 @@ import "server-only";
 export { changesOf, publishChanges } from "./changes";
 export { codeFor, codeState, refreshCode } from "./code";
 export { type Command, detectCommands } from "./commands";
+export { copyPushed, pushedWork } from "./pushed";
 export { type Snapshot, workRoot } from "./snapshot";
 export {
   commitWork,

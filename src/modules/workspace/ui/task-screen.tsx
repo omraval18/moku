@@ -2,6 +2,7 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
+import { useSendMessage } from "@/modules/conversation/client";
 import { Conversation } from "@/modules/conversation/ui";
 import { useProjects } from "@/modules/projects/client";
 import { ProjectTile } from "@/modules/projects/ui";
@@ -24,6 +25,8 @@ export function TaskScreen() {
   const projects = useProjects();
   const task = tasks.data?.find(({ id }) => id === taskId);
   const project = projects.data?.find(({ id }) => id === task?.projectId);
+
+  const send = useSendMessage();
 
   useMarkRead(task);
 
@@ -74,7 +77,12 @@ export function TaskScreen() {
         threadId={threadId}
         isLive={task.state === "running"}
         project={project}
-        empty={<ProjectHero project={project} />}
+        empty={
+          <ProjectHero
+            project={project}
+            onFix={(request) => send(task.id, request)}
+          />
+        }
       />
     </Screen>
   );

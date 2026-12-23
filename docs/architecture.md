@@ -31,7 +31,7 @@ src/
 | GET, POST | `/api/v1/auth/*` | [Better Auth](https://www.better-auth.com/docs): `sign-up/email`, `sign-in/email`, `sign-out`. Its answers keep its own shape, without `{ data }` |
 | GET, POST | `/api/v1/projects` | `Project[]`, `Project` |
 | GET, POST | `/api/v1/projects/:projectId/code` | `ProjectCode`: the state of its copy, POST gets the newest code |
-| GET, POST | `/api/v1/projects/:projectId/scan` | `ProjectScan`: what SonarQube found, POST scans again |
+| GET, POST | `/api/v1/projects/:projectId/scan` | `Scan`: what SonarQube found and the 100 worst issues, POST scans again |
 | GET, PUT, PATCH, DELETE | `/api/v1/sonar` | `SonarConnection`: PUT takes a token, PATCH picks the organization, 204 disconnects |
 | GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, each with `working` while a thread runs, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
@@ -42,6 +42,7 @@ src/
 | GET, DELETE | `/api/v1/tasks/:taskId/threads/:threadId/reply` | like `reply`, 204 stops the thread |
 | GET | `/api/v1/tasks/:taskId/changes` | `Changes`: what the agents changed in it, as diffs |
 | POST | `/api/v1/tasks/:taskId/pull` | `Changes` after the branch is on GitHub with a draft pull request |
+| GET, POST | `/api/v1/tasks/:taskId/scan` | like the project's `scan`, for the conversation's pull request |
 | GET | `/api/v1/accounts` | `Account[]` |
 | POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (`chatgpt` or `cursor`), 204 cancels |
 | DELETE | `/api/v1/accounts/:provider` | 204, signs out |
@@ -123,6 +124,8 @@ Each Moku registers its own GitHub app through GitHub's manifest flow, and the u
 ## SonarQube
 
 `MOKU_SONAR_TOKEN` is an account for one's own team or a demo, because Sonar's terms do not allow sharing one with the public. A token pasted in Settings wins over it and is kept in `.data/sonar.json`. Both are for the whole Moku, not for one person. A token only goes to SonarQube and its scanner. Moku finds the organization, creates a project per repo and scans the code itself with `@sonar/scan`, which brings its own Java. SonarQube gets no access to GitHub. A project is private there unless GitHub shows the repo to everyone.
+
+Project setup lists the issues of the last scan. Picking some starts a conversation that asks the main agent to have them fixed (`sonar/fix-request.ts`). Agents read the scan in the facts, so they can also answer questions about it. After "Open pull request" or "Update", Moku scans that commit in a clone of its own (`code/server/pushed.ts`) and shows the new issues and the quality gate below the changes. Moku sends no test coverage, so scans leave it out of the gate.
 
 A new commit of a project is scanned once, one project at a time. At night Moku scans `main` when it has changed and each pull request before it is marked ready, so the quality gate does not depend on a SonarQube import. The scanner works in a throwaway copy without the repo's `sonar-project.properties`, because those settings can start programs or send the token elsewhere.
 

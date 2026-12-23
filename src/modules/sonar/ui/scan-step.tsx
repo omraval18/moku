@@ -1,16 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Step } from "@/modules/code/ui";
-import { useProjectScan, useScanAgain } from "../client";
+import { useScan, useScanAgain } from "../client";
+import { IssuesDialog } from "./issues-dialog";
 
 const linkStyle =
-  "rounded-sm text-text-primary underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "cursor-pointer rounded-sm text-text-primary underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Whether SonarQube has looked at this project, and what it found. */
-export function ScanStep({ projectId }: { projectId: string }) {
-  const { data: scan } = useProjectScan(projectId);
-  const again = useScanAgain(projectId);
+export function ScanStep({
+  projectId,
+  onFix,
+}: {
+  projectId: string;
+  onFix: (request: string) => void;
+}) {
+  const { data: scan } = useScan({ projectId });
+  const again = useScanAgain({ projectId });
+  const [isOpen, setIsOpen] = useState(false);
 
   switch (scan?.state) {
     case "off":
@@ -45,17 +54,27 @@ export function ScanStep({ projectId }: { projectId: string }) {
     case "ready":
       return (
         <Step state="done" title="Scanned with SonarQube">
-          {scan.issues === 0
-            ? "No open issues. "
-            : `${scan.issues.toLocaleString()} open ${scan.issues === 1 ? "issue" : "issues"}. `}
-          <a
-            href={scan.url}
-            target="_blank"
-            rel="noreferrer"
-            className={linkStyle}
-          >
-            See them
-          </a>
+          {scan.total === 0 ? (
+            "No open issues."
+          ) : (
+            <>
+              {scan.total.toLocaleString()} open{" "}
+              {scan.total === 1 ? "issue" : "issues"}.{" "}
+              <button
+                type="button"
+                className={linkStyle}
+                onClick={() => setIsOpen(true)}
+              >
+                Pick what to fix
+              </button>
+              <IssuesDialog
+                scan={scan}
+                isOpen={isOpen}
+                onClose={() => setIsOpen(false)}
+                onFix={onFix}
+              />
+            </>
+          )}
         </Step>
       );
     default:

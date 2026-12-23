@@ -25,9 +25,10 @@ export function scribeFor(writer: UIMessageStreamWriter<MokuMessage>) {
     open = undefined;
   };
   return {
-    onText(delta: string) {
+    onText(words: string) {
+      const delta = open ? words : words.trimStart();
       if (!open) {
-        if (!delta.trim()) return;
+        if (!delta) return;
         open = `text-${texts++}`;
         writer.write({ type: "text-start", id: open });
         parts.push({ type: "text", text: "" });

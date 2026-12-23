@@ -5,6 +5,7 @@ import type { Task } from "@/modules/tasks/contract";
 import { AppError } from "@/shared/server";
 import type { Changes, FileChange } from "../contract";
 import { gitFor } from "./git";
+import { pushedCommit, pushedRef } from "./pushed";
 import { commitWork, gitIn, workspaceFile } from "./workspace";
 
 const maxPatch = 20_000;
@@ -18,7 +19,7 @@ export async function changesOf(taskId: string): Promise<Changes> {
   const [patch, head, pushed] = await Promise.all([
     run("diff", ...plain, "--no-renames", known.base, "HEAD"),
     run("rev-parse", "HEAD"),
-    run("rev-parse", "-q", "--verify", pushedRef(known.branch)).catch(() => ""),
+    pushedCommit(taskId, known),
   ]);
   return {
     files: patch ? patch.split(/^(?=diff --git )/m).map(toFile) : [],
@@ -27,9 +28,6 @@ export async function changesOf(taskId: string): Promise<Changes> {
     isPushed: head === pushed,
   };
 }
-
-/** Remembers here which commit GitHub has. */
-const pushedRef = (branch: string) => `refs/moku/pushed/${branch}`;
 
 function toFile(patch: string): FileChange {
   const lines = patch.split("\n");

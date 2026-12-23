@@ -19,7 +19,7 @@ To tell a thread from the facts something more instead of starting a new one:
 {"followUps": [{"thread": <number>, "message": "<what to do>"}]}
 To stop threads:
 {"stop": [<number>]}
-One JSON object may hold all three. Only this JSON does anything: saying that you hand over has no effect. Name everyone the message needs at once, for example an implementer and a reviewer. Whoever changes code goes first, and the others look at the result. You get their reports later by yourself, so do not wait for them or guess them. When the developer asks how it is going, answer from the threads in the facts. Messages that start with @ and a name already went to that agent.`;
+One JSON object may hold all three. It is the end of your answer, not a tool: never call a tool with it. Write your sentence only once, right before it. Only this JSON does anything: saying that you hand over has no effect. Name everyone the message needs at once, for example an implementer and a reviewer. Whoever changes code goes first, and the others look at the result. You get their reports later by yourself, so do not wait for them or guess them. When the developer asks how it is going, answer from the threads in the facts. Messages that start with @ and a name already went to that agent.`;
 
 export const threadRules = `# Your thread
 You work in a thread of your own, in the background, on what its first message asks. The developer may write to you here. When the work is done, report the result in under 200 words.`;

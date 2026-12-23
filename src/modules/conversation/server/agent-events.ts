@@ -4,6 +4,8 @@ export type ToolResult = {
   content: Record<string, unknown>;
 };
 export type AgentEvent =
+  /** The model is asked again. What it says next is a new text. */
+  | { type: "turn" }
   | { type: "text"; text: string }
   | { type: "thought"; text: string }
   | { type: "call"; id: string; name: string; input: Record<string, unknown> }
@@ -22,6 +24,8 @@ export function readEvent(line: string): AgentEvent | undefined {
   const event = JSON.parse(line);
   const { data } = event;
   switch (event.type) {
+    case "started":
+      return { type: "turn" };
     case "text":
     case "text_delta":
       return { type: "text", text: data };

@@ -2,11 +2,17 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
-import type { ProjectScan, SonarConnection } from "../contract";
+import type { Scan, SonarConnection } from "../contract";
 
 const key = ["sonar"];
-const scanKey = (projectId: string) => [...key, "scan", projectId];
-const scanPath = (projectId: string) => `/projects/${projectId}/scan`;
+
+/** A project's scan, or the one of a conversation's pull request. */
+export type ScanRef = { projectId: string } | { taskId: string };
+const pathOf = (ref: ScanRef) =>
+  "taskId" in ref
+    ? `/tasks/${ref.taskId}/scan`
+    : `/projects/${ref.projectId}/scan`;
+const scanKey = (ref: ScanRef) => [...key, "scan", pathOf(ref)];
 
 export const useSonar = () =>
   useQuery({
@@ -30,22 +36,21 @@ export function useChangeSonar() {
   });
 }
 
-/** Polls only while something is going on. */
-export const useProjectScan = (projectId: string) =>
+/** Asks often only while something is going on. */
+export const useScan = (ref: ScanRef) =>
   useQuery({
-    queryKey: scanKey(projectId),
-    queryFn: ({ signal }) => api<ProjectScan>(scanPath(projectId), { signal }),
-    staleTime: 30_000,
+    queryKey: scanKey(ref),
+    queryFn: ({ signal }) => api<Scan>(pathOf(ref), { signal }),
     refetchInterval: ({ state }) =>
       state.data?.state === "scanning" || state.data?.state === "waiting"
         ? 3_000
         : 60_000,
   });
 
-export function useScanAgain(projectId: string) {
+export function useScanAgain(ref: ScanRef) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => api<ProjectScan>(scanPath(projectId), { method: "POST" }),
-    onSuccess: (scan) => queryClient.setQueryData(scanKey(projectId), scan),
+    mutationFn: () => api<Scan>(pathOf(ref), { method: "POST" }),
+    onSuccess: (scan) => queryClient.setQueryData(scanKey(ref), scan),
   });
 }

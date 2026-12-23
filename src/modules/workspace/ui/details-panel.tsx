@@ -9,6 +9,7 @@ import { ScanStep } from "@/modules/sonar/ui";
 import type { Task } from "@/modules/tasks/contract";
 import { JobDetails, TaskStateLabel } from "@/modules/tasks/ui";
 import { FactCard, FactRow } from "@/shared/ui/fact-card";
+import { useStartConversation } from "./use-start-conversation";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, {
   dateStyle: "medium",
@@ -27,6 +28,7 @@ export function DetailsPanel({
   threadId?: string;
   onOpenThread?: () => void;
 }) {
+  const { start } = useStartConversation();
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col items-center gap-1 pt-6 pb-4 text-center">
@@ -58,7 +60,10 @@ export function DetailsPanel({
         </FactRow>
       </FactCard>
       <SetupCard projectId={project.id}>
-        <ScanStep projectId={project.id} />
+        <ScanStep
+          projectId={project.id}
+          onFix={(request) => start(project.id, request)}
+        />
       </SetupCard>
       <PullsCard projectId={project.id} repo={project.repo} />
       <CrewCard projectId={project.id} />

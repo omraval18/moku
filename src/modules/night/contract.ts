@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export type { SonarIssue } from "@/modules/sonar/contract";
+
 /** One job is one file with up to three SonarQube issues. */
 export const jobStates = [
   "queued",
@@ -53,18 +55,7 @@ export const nightSchema = z.object({
   endsAt: z.iso.datetime(),
 });
 
-export const sonarIssueSchema = z.object({
-  key: z.string(),
-  rule: z.string(),
-  file: z.string(),
-  line: z.number().int().nullable(),
-  message: z.string(),
-  type: z.enum(["BUG", "VULNERABILITY", "CODE_SMELL"]),
-  severity: z.string(),
-});
-
 export type NightJob = z.infer<typeof nightJobSchema>;
 export type StepName = (typeof stepNames)[number];
 export type LogLine = z.infer<typeof logLineSchema>;
 export type Night = z.infer<typeof nightSchema>;
-export type SonarIssue = z.infer<typeof sonarIssueSchema>;

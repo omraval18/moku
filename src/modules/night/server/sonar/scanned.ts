@@ -1,8 +1,8 @@
 import "server-only";
 import path from "node:path";
+import type { Gate } from "@/modules/sonar/contract";
 import {
   ensureProject,
-  type Gate,
   runScan,
   type StoredSonar,
   withFolder,

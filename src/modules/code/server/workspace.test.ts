@@ -9,6 +9,7 @@ import type { Task } from "@/modules/tasks/contract";
 import { changesOf, publishChanges } from "./changes";
 import { codeFor } from "./code";
 import { git, gitFor } from "./git";
+import { copyPushed, pushedWork } from "./pushed";
 import { storeOf } from "./snapshot";
 import {
   commitWork,
@@ -91,6 +92,19 @@ test("keeps a conversation's changes on a branch of its own", async () => {
   const log = ["log", "--format=%an: %s", branch as string];
   expect(await git("-C", remote, ...log)).toBe(
     "Moku: Update README.md\na: Second\na: First",
+  );
+
+  // A scanner compares exactly this commit with where the branch began.
+  await writeFile(path.join(folder, "README.md"), "Newer\nSame\n");
+  await commitWork(task.id);
+  const copy = path.join(await mkdtemp(path.join(tmpdir(), "moku-copy-")), "c");
+  await copyPushed(task.id, copy);
+  expect(await readFile(path.join(copy, "README.md"), "utf8")).toMatch("New\n");
+  expect(await git("-C", copy, "diff", "--stat", "main...HEAD")).toMatch(
+    "1 file changed, 1 insertion(+), 1 deletion(-)",
+  );
+  expect((await pushedWork(task.id))?.commit).toBe(
+    await git("-C", copy, "rev-parse", "HEAD"),
   );
 
   await removeWorkspace(task.id);

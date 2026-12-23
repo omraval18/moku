@@ -15,11 +15,14 @@ export function Notice({
   description,
   media,
   action,
+  children,
 }: {
   title: string;
   description?: ReactNode;
   media?: ReactNode;
   action?: { label: string; onClick: () => void };
+  /** More to do, below the text. */
+  children?: ReactNode;
 }) {
   return (
     <Empty>
@@ -37,6 +40,7 @@ export function Notice({
           </Button>
         </EmptyContent>
       )}
+      {children}
     </Empty>
   );
 }

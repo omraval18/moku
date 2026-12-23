@@ -37,6 +37,7 @@ type Facts = {
   changes: Omit<FileChange, "patch">[];
   pull: Changes["pull"];
   threads: unknown[];
+  sonarQube: unknown;
   isWriter: boolean;
   /** The other agents that can change code. */
   writers: string[];
@@ -50,6 +51,7 @@ export const factsPrompt = ({
   changes,
   pull,
   threads,
+  sonarQube,
   isWriter,
   writers,
 }: Facts) => `# Moku
@@ -71,5 +73,6 @@ ${quote({
   changedInThisConversation: changes,
   pullRequest: pull,
   threads,
+  sonarQube,
 })}
 </facts>`;

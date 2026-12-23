@@ -5,6 +5,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { workRoot } from "@/modules/code/server";
+import type { Gate } from "../contract";
 import type { StoredSonar } from "./connection";
 import { createRequest, SonarError, sonarUrl } from "./request";
 
@@ -17,7 +18,6 @@ export type ScanOrder = {
   /** Left out for a scan of the main branch. Needs git in the folder. */
   pullRequest?: { number: number; branch: string; base: string };
 };
-export type Gate = "passed" | "failed" | "pending";
 
 const maxMs = 20 * 60_000;
 const pollMs = 3_000;
@@ -74,6 +74,8 @@ function runScanner(order: ScanOrder, out: string, report: string) {
     "sonar.projectKey": project,
     "sonar.projectBaseDir": folder,
     "sonar.sources": ".",
+    // Moku sends no coverage. The gate would read that as none at all.
+    "sonar.coverage.exclusions": "**/*",
     "sonar.working.directory": path.join(out, "work"),
     "sonar.scanner.metadataFilePath": report,
     ...(pullRequest

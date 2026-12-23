@@ -8,7 +8,10 @@ export {
   type StoredSonar,
   storedSonar,
 } from "./connection";
+export { searchIssues } from "./issues";
 export { ensureProject } from "./project";
+export { scanAgain, scanState } from "./project-scan";
+export { scanPull } from "./pull-scan";
 export { createRequest, SonarError } from "./request";
-export { type Gate, runScan, withFolder } from "./scan";
-export { scanAgain, scanState } from "./scans";
+export { runScan, withFolder } from "./scan";
+export { forgetScan } from "./scans";

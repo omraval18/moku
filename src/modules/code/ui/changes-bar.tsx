@@ -5,6 +5,7 @@ import {
   GitPullRequestArrowIcon,
   GitPullRequestDraftIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -20,10 +21,13 @@ import { Diff, LineCount } from "./diff";
 export function ChangesBar({
   taskId,
   isBusy,
+  checkOf,
 }: {
   taskId: string;
   /** The crew may still change more. */
   isBusy: boolean;
+  /** Shows how the pull request did, once GitHub has the newest of it. */
+  checkOf: (pull: number) => ReactNode;
 }) {
   const { data: changes } = useChanges(taskId);
   const publish = usePublishChanges(taskId);
@@ -78,6 +82,7 @@ export function ChangesBar({
           </Button>
         )}
       </div>
+      {pull && isPushed && checkOf(pull.number)}
       <CollapsibleContent className="max-h-96 overflow-y-auto border-separator-border border-t [scrollbar-width:thin]">
         {files.map((file) => (
           <FileRow key={file.path} file={file} isOnly={files.length === 1} />

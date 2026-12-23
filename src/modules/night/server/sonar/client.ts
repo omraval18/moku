@@ -1,8 +1,12 @@
 import "server-only";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { createRequest, SonarError } from "@/modules/sonar/server";
-import { type SonarIssue, sonarIssueSchema } from "../../contract";
+import {
+  createRequest,
+  SonarError,
+  searchIssues,
+} from "@/modules/sonar/server";
+import type { SonarIssue } from "../../contract";
 import type { Sonar } from "../../ports";
 
 export type SonarConfig = {
@@ -17,15 +21,6 @@ export type SonarConfig = {
 const pageSize = 500;
 const pollMs = 30_000;
 const polls = 30;
-
-const issuesPage = z.object({
-  paging: z.object({ total: z.number() }),
-  issues: z.array(
-    sonarIssueSchema
-      .omit({ file: true, line: true })
-      .extend({ component: z.string(), line: z.number().optional() }),
-  ),
-});
 
 const rulePage = z.object({
   rule: z.object({
@@ -52,20 +47,13 @@ export function createSonar(config: SonarConfig): Sonar {
   async function search(params: Record<string, string>) {
     const found: SonarIssue[] = [];
     for (let page = 1; page <= 10_000 / pageSize; page++) {
-      const { paging, issues } = issuesPage.parse(
-        await request("/api/issues/search", {
-          componentKeys: projectKey,
-          resolved: "false",
-          ps: String(pageSize),
-          p: String(page),
-          ...params,
-        }),
-      );
-      for (const { component, line = null, ...issue } of issues) {
-        const file = component.slice(component.indexOf(":") + 1);
-        found.push({ ...issue, file, line });
-      }
-      if (page * pageSize >= paging.total) break;
+      const { total, issues } = await searchIssues(request, projectKey, {
+        ps: String(pageSize),
+        p: String(page),
+        ...params,
+      });
+      found.push(...issues);
+      if (page * pageSize >= total) break;
     }
     return found;
   }

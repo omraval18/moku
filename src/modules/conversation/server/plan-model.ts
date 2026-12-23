@@ -62,6 +62,8 @@ async function* answer(
   };
   const partsOf = (event: AgentEvent): Part[] => {
     switch (event.type) {
+      case "turn":
+        return close();
       case "text":
         return write("text", event.text);
       case "thought":

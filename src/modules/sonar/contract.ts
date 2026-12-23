@@ -20,12 +20,33 @@ export type SonarConnection = {
   organizations: SonarOrganization[];
 };
 
-/** What SonarQube knows about a project. */
-export type ProjectScan =
+export const sonarIssueSchema = z.object({
+  key: z.string(),
+  rule: z.string(),
+  file: z.string(),
+  line: z.number().int().nullable(),
+  message: z.string(),
+  type: z.enum(["BUG", "VULNERABILITY", "CODE_SMELL"]),
+  severity: z.string(),
+});
+export type SonarIssue = z.infer<typeof sonarIssueSchema>;
+
+/** `pending` when SonarQube has no verdict. */
+export type Gate = "passed" | "failed" | "pending";
+
+/** What SonarQube knows about a project, or about one pull request. */
+export type Scan =
   | { state: "off" }
   /** There is no code to scan yet. */
   | { state: "waiting" }
   | { state: "scanning" }
   /** The reason is safe to show, and says what to do. */
   | { state: "failed"; reason: string }
-  | { state: "ready"; issues: number; url: string };
+  | {
+      state: "ready";
+      total: number;
+      /** The worst ones, at most 100. */
+      issues: SonarIssue[];
+      gate: Gate;
+      url: string;
+    };
