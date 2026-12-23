@@ -6,6 +6,7 @@ import {
   PlugIcon,
   PlusIcon,
   SearchIcon,
+  SettingsIcon,
   ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -115,6 +116,15 @@ export function AppSidebar() {
             <SidebarMenuButton onClick={() => setDialog("plans")}>
               <PlugIcon />
               Plans
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              render={<Link href="/settings" onClick={closeDrawer} />}
+              isActive={pathname === "/settings"}
+            >
+              <SettingsIcon />
+              Settings
             </SidebarMenuButton>
           </SidebarMenuItem>
           <LogoutRow />

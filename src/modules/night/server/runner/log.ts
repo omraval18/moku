@@ -6,6 +6,7 @@ import { type LogLine, logLineSchema } from "@/modules/night/contract";
 /** Takes tokens out of a message before it is logged or stored. */
 export function redact(text: string) {
   let safe = text.replace(/\/\/[^/\s@]+@/g, "//***@");
+  safe = safe.replace(/\bgh[a-z]_[\w.-]+/g, "***");
   for (const [name, value] of Object.entries(process.env))
     if (value && value.length >= 8 && /TOKEN|SECRET|API_KEY/.test(name))
       safe = safe.replaceAll(value, "***");

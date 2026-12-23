@@ -39,6 +39,12 @@ src/
 | DELETE | `/api/v1/accounts/:provider` | 204, signs out (ChatGPT only) |
 | GET | `/api/v1/models` | `PlanModel[]` of the connected plans |
 | GET, PUT | `/api/v1/projects/:projectId/crew` | `Crew`: main agent, subagents, project instructions |
+| GET | `/api/v1/projects/:projectId/pulls` | `Pull[]`, the open pull requests |
+| POST | `/api/v1/projects/:projectId/issues` | the new `Issue` on GitHub |
+| GET, DELETE | `/api/v1/github` | `GitHubConnection`, 204 disconnects |
+| POST | `/api/v1/github/app` | `AppForm`, which the browser posts to GitHub |
+| GET | `/api/v1/github/callback` | where GitHub sends the user back, a redirect |
+| GET | `/api/v1/github/repos` | `Repo[]` the app may open |
 | GET, POST | `/api/v1/agents`, `/api/v1/skills` | `Agent[]` or `Skill[]`, the new one |
 | PUT, DELETE | `/api/v1/agents/:agentId`, `/api/v1/skills/:skillId` | the changed one, 204 |
 | GET | `/api/v1/skill-library?q=`, `/api/v1/skill-library/preview?id=` | `LibraryResult[]`, `LibraryPreview` from skills.sh |
@@ -61,6 +67,14 @@ Skills from skills.sh are copies, text files only. Moku drops their scripts, hoo
 ## Replies
 
 A reply runs on the server, one per task, and is saved when it ends, even with no page open. A page that comes back joins it. Only `DELETE …/reply` stops it. It lives in memory, so a server restart ends it. Messages sent meanwhile wait in the browser tab. Moku sends the conversation to the model itself: past 60,000 characters it summarises the older part once and keeps that in `.data/summaries`.
+
+## GitHub
+
+Each Moku registers its own GitHub app through GitHub's manifest flow, and the user picks its repos. The app's private key is in `.data/github.json` and never reaches the browser, a log or an agent. Moku swaps it for tokens that last an hour. Work on a project uses a token for that one repo. The night engine uses `GH_TOKEN` when it is set, else such a token, renewed every ten minutes. The app could merge, because GitHub has no smaller right for pushing a branch, so protect `main` in the target repo.
+
+## Tirion
+
+Moku starts Tirion with a short list of environment variables and with `TIRION_DISABLE_TRACE_UPLOADS=1`. Some Tirion builds otherwise upload whole sessions, with prompts and file contents, to its maker. Keep both when you add a way to start it.
 
 ## Access
 

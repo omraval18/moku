@@ -9,6 +9,7 @@ import { createAgents } from "./agents";
 import { createClerk } from "./clerk";
 import { readConfig } from "./config";
 import { nightCrew } from "./crew";
+import { keepGitHubToken } from "./github-token";
 import { createJudge } from "./judge";
 import { createLog } from "./runner/log";
 import { runNight } from "./runner/night";
@@ -45,6 +46,9 @@ async function connectedCrew(repo: string) {
 
 const env = config();
 const crew = await connectedCrew(env.MOKU_REPO);
+await keepGitHubToken(env.MOKU_REPO).catch((error) =>
+  giveUp(`No GitHub access. ${error.message}`),
+);
 const store = createStore();
 const log = createLog(store.root);
 

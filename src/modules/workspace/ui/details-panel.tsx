@@ -1,5 +1,6 @@
 import { ExternalLinkIcon } from "lucide-react";
 import { CrewCard } from "@/modules/agents/ui";
+import { PullsCard } from "@/modules/github/ui";
 import type { Project } from "@/modules/projects/contract";
 import { ProjectAvatar } from "@/modules/projects/ui";
 import type { Task } from "@/modules/tasks/contract";
@@ -49,6 +50,7 @@ export function DetailsPanel({
           {dateFormat.format(new Date((task ?? project).createdAt))}
         </FactRow>
       </FactCard>
+      <PullsCard projectId={project.id} repo={project.repo} />
       <CrewCard projectId={project.id} />
       {task?.job && (
         <JobDetails job={task.job} state={task.state} repo={project.repo} />

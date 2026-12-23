@@ -18,6 +18,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { RepoField } from "@/modules/github/ui";
 import { characters } from "@/shared/ui/character";
 import { useCreateProject, useProjects } from "../client";
 import { createProjectSchema, type Project } from "../contract";
@@ -47,6 +48,8 @@ export function AddProjectDialog({
   );
 }
 
+const nameOf = (repo: string) => repo.split("/")[1]?.slice(0, 60) ?? "";
+
 function AddProjectForm({
   onCreated,
 }: {
@@ -74,6 +77,15 @@ function AddProjectForm({
       className="contents"
     >
       <FieldGroup>
+        <RepoField
+          value={repo}
+          error={repoError || undefined}
+          onChange={(next) => {
+            // Until the user writes a name, it follows the repo's.
+            if (!name || name === nameOf(repo)) setName(nameOf(next));
+            setRepo(next);
+          }}
+        />
         <Field>
           <FieldLabel htmlFor="project-name">Name</FieldLabel>
           <Input
@@ -84,20 +96,6 @@ function AddProjectForm({
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
-        </Field>
-        <Field data-invalid={Boolean(repoError)}>
-          <FieldLabel htmlFor="project-repo">GitHub repo</FieldLabel>
-          <Input
-            id="project-repo"
-            placeholder="owner/name"
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            aria-invalid={Boolean(repoError)}
-            value={repo}
-            onChange={(event) => setRepo(event.target.value)}
-          />
-          {repoError && <FieldError>{repoError}</FieldError>}
         </Field>
         <AvatarPicker value={avatar} onChange={setAvatar} />
         {create.error && <FieldError>{create.error.message}</FieldError>}

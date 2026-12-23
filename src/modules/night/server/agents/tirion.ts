@@ -4,6 +4,7 @@ import {
   LocalSandbox,
 } from "@future-agi/omega-core";
 import { z } from "zod";
+import { noUploads } from "@/modules/accounts/server";
 import { type AgentRun, ProviderLost } from "../../ports";
 import { AgentError } from "./errors";
 
@@ -39,7 +40,10 @@ export type Run = {
 
 /** The whole environment besides the PATH, HOME and temp folder the sandbox adds. */
 function childEnv(tirionHome: string) {
-  const env: Record<string, string> = { TIRION_HOME: tirionHome };
+  const env: Record<string, string> = {
+    TIRION_HOME: tirionHome,
+    ...noUploads,
+  };
   for (const key of ["USER", "LOGNAME"]) {
     const value = process.env[key];
     if (value) env[key] = value;

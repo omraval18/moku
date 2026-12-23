@@ -35,6 +35,10 @@ Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.t
 | `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 
+## Connect GitHub
+
+Open Settings and press Connect. GitHub asks you to create your own Moku app, then to choose its repos. After that you can pick repos from a list, see their pull requests, write issues, and run a night without a token.
+
 ## Run a night
 
 1. Install the [Tirion CLI](https://www.tirioncode.com) and `gh`.

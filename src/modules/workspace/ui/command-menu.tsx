@@ -1,6 +1,10 @@
 "use client";
 
-import { FolderPlusIcon, MessageCirclePlusIcon } from "lucide-react";
+import {
+  FolderPlusIcon,
+  MessageCirclePlusIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent } from "react";
 import {
@@ -61,6 +65,10 @@ export function CommandMenu() {
             <CommandItem onSelect={() => setDialog("add-project")}>
               <FolderPlusIcon />
               Add project
+            </CommandItem>
+            <CommandItem onSelect={() => go("/settings")}>
+              <SettingsIcon />
+              Settings and connections
             </CommandItem>
           </CommandGroup>
           <CommandGroup heading="Tasks">

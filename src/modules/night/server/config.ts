@@ -16,8 +16,6 @@ const envSchema = z.object({
   SONAR_TOKEN: z.string().min(1),
   SONAR_PROJECT_KEY: z.string().min(1),
   SONAR_ORGANIZATION: z.string().min(1),
-  /** Read by `gh` and git. Give it access to the target repo only. */
-  GH_TOKEN: z.string().min(1),
 });
 
 export type NightConfig = z.infer<typeof envSchema>;

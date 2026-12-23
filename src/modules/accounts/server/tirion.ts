@@ -14,12 +14,16 @@ export const tirionHome = () =>
 const passed =
   /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_.*|SSL_CERT_(FILE|DIR)|(HTTPS?|NO)_PROXY)$/i;
 
+/** Some Tirion builds upload whole sessions, with the user's code, by default. */
+export const noUploads = { TIRION_DISABLE_TRACE_UPLOADS: "1" };
+
 export const tirionEnv = (): NodeJS.ProcessEnv => ({
   ...Object.fromEntries(
     Object.entries(process.env).filter(([name]) => passed.test(name)),
   ),
   NODE_ENV: process.env.NODE_ENV,
   TIRION_HOME: tirionHome(),
+  ...noUploads,
 });
 
 // The OAuth binding is where Tirion keeps the ChatGPT sign-in; login needs it.

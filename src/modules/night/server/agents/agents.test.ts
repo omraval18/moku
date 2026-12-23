@@ -66,6 +66,7 @@ describe("agents on Tirion", () => {
     const env = readFileSync(join(dir, "env.json"), "utf8");
     expect(env).not.toContain("secret-");
     expect(env).toContain("TIRION_HOME");
+    expect(env).toContain("TIRION_DISABLE_TRACE_UPLOADS");
   });
 
   it.each([
