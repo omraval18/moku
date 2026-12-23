@@ -5,9 +5,10 @@ import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect } from "react";
 import { api } from "@/shared/api/client";
 import type { MokuMessage } from "../contract";
-import { chatFor, messagesKey, messagesPath } from "./chats";
+import { useChatModel } from "./chat-model";
+import { chatFor, messagesKey, messagesPath, requestWith } from "./chats";
 
-export { useChatModel } from "./chat-model";
+export { useChatModel };
 
 const historyQuery = (taskId: string) =>
   queryOptions({
@@ -30,22 +31,24 @@ export function usePrefetchConversation() {
 /** Sends a message to a task, whether or not its conversation is on screen. */
 export function useSendMessage() {
   const queryClient = useQueryClient();
+  const { model } = useChatModel();
   return useCallback(
     (taskId: string, text: string) => {
       // A history that was read before this message must not replace it.
       queryClient.cancelQueries({ queryKey: messagesKey(taskId) });
-      return chatFor(queryClient, taskId).sendMessage({
-        text,
-        metadata: { createdAt: new Date().toISOString() },
-      });
+      return chatFor(queryClient, taskId).sendMessage(
+        { text, metadata: { createdAt: new Date().toISOString() } },
+        requestWith(model),
+      );
     },
-    [queryClient],
+    [queryClient, model],
   );
 }
 
 /** `isLive` keeps reading the history while a job may write to it. */
 export function useConversation(taskId: string, isLive: boolean) {
   const queryClient = useQueryClient();
+  const { model } = useChatModel();
   const chat = chatFor(queryClient, taskId);
   const { messages, status, error, stop, regenerate } = useChat({
     chat,
@@ -64,7 +67,7 @@ export function useConversation(taskId: string, isLive: boolean) {
     messages,
     error,
     stop,
-    retry: () => regenerate(),
+    retry: () => regenerate(requestWith(model)),
     isWaiting: status === "submitted",
     isBusy: status === "submitted" || status === "streaming",
     isLoading: history.isPending && messages.length === 0,

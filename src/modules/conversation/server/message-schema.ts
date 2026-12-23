@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { chatModelIds, defaultChatModel } from "../contract";
+import { planModelSchema } from "@/modules/accounts/contract";
 
 const maxCharacters = 16_000;
 
@@ -7,7 +7,7 @@ const textPartSchema = z.object({ type: z.literal("text"), text: z.string() });
 
 /** Accepts only what a user may send. Unknown fields are dropped. */
 export const sendMessageSchema = z.object({
-  model: z.enum(chatModelIds).default(defaultChatModel),
+  model: planModelSchema.pick({ provider: true, id: true }).optional(),
   message: z.object({
     id: z.string().min(1).max(128),
     role: z.literal("user"),

@@ -3,9 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { cx } from "@/utils/cx";
 import { useConnect, useSignOut } from "../client";
-import type { Account } from "../contract";
+import { type Account, planNames } from "../contract";
 import { DeviceCode } from "./device-code";
-import { planNames } from "./names";
 
 const stateNames: Record<Account["status"], string> = {
   unavailable: "Not available",

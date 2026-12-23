@@ -5,35 +5,54 @@ import {
   SelectContent,
   SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { planNames } from "@/modules/accounts/contract";
 import { useChatModel } from "../client";
-import { chatModels } from "../contract";
 
+/** Offers only what the connected plans can run. */
 export function ModelSelect() {
-  const [model, setModel] = useChatModel();
-  const name = chatModels.find(({ id }) => id === model)?.name;
+  const { models, model, error, setModel } = useChatModel();
+  if (!models || !model) {
+    const isLoading = !models && !error;
+    return (
+      <p className="truncate px-2 text-body-2-regular text-text-secondary">
+        {isLoading ? "Loading models…" : "Connect a plan to chat"}
+      </p>
+    );
+  }
+  const plans = [...new Set(models.map(({ provider }) => provider))];
   return (
-    <Select value={model} onValueChange={(id) => id && setModel(id)}>
+    <Select
+      value={model}
+      isItemEqualToValue={(a, b) => a.id === b.id && a.provider === b.provider}
+      onValueChange={(next) => next && setModel(next)}
+    >
       <SelectTrigger aria-label="Model" className="min-w-0 rounded-full">
         <SelectValue>
-          <span className="truncate">{name}</span>
+          <span className="truncate">{model.name}</span>
         </SelectValue>
       </SelectTrigger>
       <SelectContent
         align="start"
         side="top"
         alignItemWithTrigger={false}
-        className="w-auto"
+        className="max-h-80 w-auto"
       >
-        <SelectGroup>
-          {chatModels.map(({ id, name }) => (
-            <SelectItem key={id} value={id}>
-              {name}
-            </SelectItem>
-          ))}
-        </SelectGroup>
+        {plans.map((plan) => (
+          <SelectGroup key={plan}>
+            <SelectLabel>{planNames[plan]}</SelectLabel>
+            {models
+              .filter(({ provider }) => provider === plan)
+              .map((option) => (
+                <SelectItem key={option.id} value={option}>
+                  {option.name}
+                </SelectItem>
+              ))}
+          </SelectGroup>
+        ))}
       </SelectContent>
     </Select>
   );

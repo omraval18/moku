@@ -30,10 +30,11 @@ src/
 | GET, POST | `/api/v1/projects` | `Project[]`, `Project` |
 | GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
-| GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream (`model` in the body, from `chatModels`) |
+| GET, POST | `/api/v1/tasks/:taskId/messages` | `MokuMessage[]`, AI SDK UI message stream (`model` in the body, from `/models`) |
 | GET | `/api/v1/accounts` | `Account[]` |
 | POST, DELETE | `/api/v1/accounts/:provider/login` | `DeviceLogin` (ChatGPT only), 204 cancels |
 | DELETE | `/api/v1/accounts/:provider` | 204, signs out (ChatGPT only) |
+| GET | `/api/v1/models` | `PlanModel[]` of the connected plans |
 | GET, PUT | `/api/v1/crew` | `Crew` |
 
 Requests other than GET are refused when they come from another website.

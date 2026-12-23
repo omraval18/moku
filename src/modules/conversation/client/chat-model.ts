@@ -1,44 +1,45 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { type ChatModelId, chatModelIds, defaultChatModel } from "../contract";
+import { useModels } from "@/modules/accounts/client";
 
 const storageKey = "moku-chat-model";
 const listeners = new Set<() => void>();
-let chosen: ChatModelId | undefined;
+let chosen: string | null | undefined;
 
-/** The model for the next message. The choice is remembered in this browser. */
-export function currentChatModel(): ChatModelId {
-  chosen ??= readStored() ?? defaultChatModel;
+const keyOf = (model: { provider: string; id: string }) =>
+  `${model.provider}/${model.id}`;
+
+/**
+ * The models of the connected plans and the one that answers next. The choice
+ * is remembered in this browser, and skipped while its plan is not connected.
+ */
+export function useChatModel() {
+  const { data: models, error } = useModels();
+  const key = useSyncExternalStore(subscribe, readChoice, () => null);
+  const model = models?.find((m) => keyOf(m) === key) ?? models?.[0];
+  return { models, model, error, setModel: choose };
+}
+
+function readChoice() {
+  if (chosen === undefined) {
+    try {
+      chosen = localStorage.getItem(storageKey);
+    } catch {
+      chosen = null;
+    }
+  }
   return chosen;
 }
 
-export function useChatModel() {
-  const model = useSyncExternalStore(
-    subscribe,
-    currentChatModel,
-    () => defaultChatModel,
-  );
-  return [model, setChatModel] as const;
-}
-
-function setChatModel(model: ChatModelId) {
-  chosen = model;
+function choose(model: { provider: string; id: string }) {
+  chosen = keyOf(model);
   try {
-    localStorage.setItem(storageKey, model);
+    localStorage.setItem(storageKey, chosen);
   } catch {
     // Storage can be blocked. The choice then lasts until a reload.
   }
   for (const notify of listeners) notify();
-}
-
-function readStored() {
-  try {
-    const stored = localStorage.getItem(storageKey);
-    return chatModelIds.find((id) => id === stored);
-  } catch {
-    return undefined;
-  }
 }
 
 function subscribe(notify: () => void) {

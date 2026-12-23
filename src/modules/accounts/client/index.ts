@@ -2,7 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/shared/api/client";
-import type { Account, Crew, DeviceLogin, Provider } from "../contract";
+import type {
+  Account,
+  Crew,
+  DeviceLogin,
+  PlanModel,
+  Provider,
+} from "../contract";
 
 const accountsKey = ["accounts"];
 const crewKey = ["crew"];
@@ -17,6 +23,21 @@ export function useAccounts() {
         ? 2_000
         : false,
   });
+}
+
+/** The models of the connected plans. Asks again when a plan comes or goes. */
+export function useModels() {
+  const { data: accounts, error } = useAccounts();
+  const connected = accounts
+    ?.filter(({ status }) => status === "connected")
+    .map(({ provider }) => provider);
+  const models = useQuery({
+    queryKey: ["models", connected],
+    queryFn: ({ signal }) => api<PlanModel[]>("/models", { signal }),
+    enabled: connected !== undefined,
+    staleTime: 5 * 60_000,
+  });
+  return { data: models.data, error: error ?? models.error };
 }
 
 function useAccountChange<T>(change: (provider: Provider) => Promise<T>) {

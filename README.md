@@ -14,16 +14,14 @@ You need Node 24 or later and pnpm.
 
 ```bash
 pnpm install
-cp .env.example .env.local   # add AI_GATEWAY_API_KEY to use chat
 pnpm seed                    # optional sample data
 pnpm dev                     # http://localhost:3000
 ```
 
-Everything except sending a message works without a key.
+Chat runs on your own ChatGPT or Claude plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect one. Moku needs no API key.
 
 | Variable | Needed | Purpose |
 | --- | --- | --- |
-| `AI_GATEWAY_API_KEY` | For chat | Vercel AI Gateway key. `VERCEL_OIDC_TOKEN` also works. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 
 ## Run a night

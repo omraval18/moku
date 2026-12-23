@@ -1,14 +1,27 @@
 import "server-only";
+import type { LanguageModel } from "ai";
+import { listModels } from "@/modules/accounts/server";
 import { AppError } from "@/shared/server";
-import type { ChatModelId } from "../contract";
+import type { ChatModel } from "../contract";
+import { planModel } from "./plan-model";
 
-/** Checks that the AI Gateway can be used. The AI SDK reads the credentials itself. */
-export function chatModel(id: ChatModelId): string {
-  if (!process.env.AI_GATEWAY_API_KEY && !process.env.VERCEL_OIDC_TOKEN) {
+/** The asked model, or the first one, if a connected plan offers it. */
+export async function chatModel(asked?: ChatModel): Promise<LanguageModel> {
+  const models = await listModels();
+  if (!models.length) {
     throw new AppError(
       "model_not_configured",
-      "Set AI_GATEWAY_API_KEY in .env.local and restart Moku to chat",
+      "Connect ChatGPT or Claude in Plans to chat",
     );
   }
-  return id;
+  const model = asked
+    ? models.find((m) => m.provider === asked.provider && m.id === asked.id)
+    : models[0];
+  if (!model) {
+    throw new AppError(
+      "invalid_request",
+      "Your connected plans don't offer this model. Choose another one.",
+    );
+  }
+  return planModel(model);
 }

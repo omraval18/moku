@@ -3,8 +3,7 @@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Character, type CharacterName } from "@/shared/ui/character";
 import { useCrew, useSetCrew } from "../client";
-import { type Account, type Crew, providers } from "../contract";
-import { planNames } from "./names";
+import { type Account, type Crew, planNames, providers } from "../contract";
 
 const agents: {
   key: keyof Crew;

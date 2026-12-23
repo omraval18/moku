@@ -3,14 +3,15 @@ import path from "node:path";
 import { simulateReadableStream } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { beforeEach, expect, test, vi } from "vitest";
+import { listModels } from "@/modules/accounts/server";
 import { createProject } from "@/modules/projects/server";
 import { createTask, getTask } from "@/modules/tasks/server";
-import { defaultChatModel } from "../contract";
 import { deleteConversation, listMessages, sendMessage } from ".";
 import { chatModel } from "./model";
 import { textOf } from "./preview";
 
 vi.mock("./model");
+vi.mock("@/modules/accounts/server");
 
 type DoStream = MockLanguageModelV4["doStream"];
 type Chunk =
@@ -43,7 +44,7 @@ function answerWith(words: string[], chunkDelayInMs = 0) {
       return { stream: abort.readable };
     },
   });
-  vi.mocked(chatModel).mockReturnValue(model as never);
+  vi.mocked(chatModel).mockResolvedValue(model);
   return model;
 }
 
@@ -55,11 +56,7 @@ const question = (id: string, text = "Why?") => ({
 
 let taskId: string;
 const ask = (id: string, signal = new AbortController().signal) =>
-  sendMessage(
-    taskId,
-    { message: question(id), model: defaultChatModel },
-    signal,
-  );
+  sendMessage(taskId, { message: question(id) }, signal);
 const texts = async () => (await listMessages(taskId)).map(textOf);
 
 beforeEach(async () => {
@@ -123,18 +120,17 @@ test("a provider error reaches the client without its details", async () => {
   const model = new MockLanguageModelV4({
     doStream: () => Promise.reject(new Error("bad key sk-123")),
   });
-  vi.mocked(chatModel).mockReturnValue(model as never);
+  vi.mocked(chatModel).mockResolvedValue(model);
   const body = await (await ask("q1")).text();
   expect(body).toContain('"type":"error"');
   expect(body).not.toContain("sk-123");
   expect(await texts()).toEqual(["Why?"]);
 });
 
-test("without a key nothing is stored", async () => {
+test("without a connected plan nothing is stored", async () => {
   const { chatModel: real } =
     await vi.importActual<typeof import("./model")>("./model");
-  vi.stubEnv("AI_GATEWAY_API_KEY", "");
-  vi.stubEnv("VERCEL_OIDC_TOKEN", "");
+  vi.mocked(listModels).mockResolvedValue([]);
   vi.mocked(chatModel).mockImplementation(real);
   await expect(ask("q1")).rejects.toMatchObject({
     code: "model_not_configured",

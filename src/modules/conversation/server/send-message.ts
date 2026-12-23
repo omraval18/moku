@@ -23,12 +23,12 @@ import { systemPrompt } from "./prompt";
  */
 export async function sendMessage(
   taskId: string,
-  { message: incoming, model: modelId }: SendMessage,
+  { message: incoming, model: asked }: SendMessage,
   signal: AbortSignal,
 ): Promise<Response> {
   const task = await getTask(taskId);
   const project = await getProject(task.projectId);
-  const model = chatModel(modelId);
+  const model = await chatModel(asked);
   const history = await saveUserMessage(taskId, {
     ...incoming,
     metadata: createdNow(),
