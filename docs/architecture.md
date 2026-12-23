@@ -27,6 +27,8 @@ src/
 
 | Method | Path | Result |
 | --- | --- | --- |
+| GET, DELETE | `/api/v1/auth` | `AuthState`, 204 logs out |
+| POST | `/api/v1/auth/login`, `/api/v1/auth/signup` | `User`, and a session cookie |
 | GET, POST | `/api/v1/projects` | `Project[]`, `Project` |
 | GET, POST | `/api/v1/tasks` (`?projectId=`) | `Task[]` newest first, `Task` |
 | GET, PATCH, DELETE | `/api/v1/tasks/:taskId` | `Task`, `Task`, 204 |
@@ -62,4 +64,6 @@ A reply runs on the server, one per task, and is saved when it ends, even with n
 
 ## Access
 
-`src/proxy.ts` asks for `MOKU_PASSWORD` on every request and keeps a production build shut without it.
+`src/proxy.ts` checks the session on every request: pages go to `/login`, the API answers 401. Only the login screens, their pictures and `/api/v1/auth` are open. On a new install every page goes to `/signup`.
+
+Accounts are for getting in, not for keeping people apart: everyone shares the projects, the agents and the ChatGPT plan. So a production build takes new accounts only with `MOKU_INVITE_CODE`. Passwords are stored as scrypt hashes and session tokens as SHA-256 hashes, in `.data`. A session lasts 30 days. `pnpm reset-password you@example.com` sets a new password and ends that account's sessions.

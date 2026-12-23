@@ -25,7 +25,12 @@ export function AgentAvatar({
       )}
     >
       {art}
-      <g transform={face}>{faces[mood]}</g>
+      <g transform={face}>
+        {/* Whoever sets these variables decides where the face looks. */}
+        <g className="translate-x-(--look-x,0px) translate-y-(--look-y,0px) transition-transform duration-300 ease-out">
+          {faces[mood]}
+        </g>
+      </g>
     </svg>
   );
 }

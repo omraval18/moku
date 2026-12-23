@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { Suspense } from "react";
-import { Workspace } from "@/modules/workspace/ui";
 import { Providers } from "@/shared/ui/providers";
 import "./app.css";
 
@@ -30,11 +28,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
     >
       <body className="h-full bg-background font-sans text-foreground">
-        <Providers>
-          <Suspense>
-            <Workspace>{children}</Workspace>
-          </Suspense>
-        </Providers>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

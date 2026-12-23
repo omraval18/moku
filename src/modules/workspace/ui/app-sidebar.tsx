@@ -28,6 +28,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { LogoutRow } from "@/modules/auth/ui";
 import { usePrefetchConversation } from "@/modules/conversation/client";
 import { TaskInbox } from "@/modules/tasks/ui";
 import { Art } from "@/shared/ui/art";
@@ -116,6 +117,7 @@ export function AppSidebar() {
               Plans
             </SidebarMenuButton>
           </SidebarMenuItem>
+          <LogoutRow />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

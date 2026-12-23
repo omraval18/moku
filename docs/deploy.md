@@ -25,11 +25,11 @@ pnpm build
 
 ## 2. Start the web app
 
-As root. Pick a long password: whoever has it can use your ChatGPT plan.
+As root. The invite code lets people create an account, and everyone with an account can use your ChatGPT plan.
 
 ```bash
 install -m 600 /dev/null /etc/moku-web.env
-echo "MOKU_PASSWORD=$(openssl rand -base64 24)" > /etc/moku-web.env
+echo "MOKU_INVITE_CODE=$(openssl rand -hex 12)" > /etc/moku-web.env
 cat /etc/moku-web.env
 cp /home/moku/moku/deploy/moku-web.service /etc/systemd/system/
 systemctl enable --now moku-web
@@ -38,7 +38,7 @@ systemctl enable --now moku-web
 The app listens on the server itself only. Reach it in one of two ways:
 
 - **SSH tunnel:** run `ssh -L 3000:localhost:3000 you@server` on your computer and open http://localhost:3000.
-- **Your own domain:** install [Caddy](https://caddyserver.com) and put this in `/etc/caddy/Caddyfile`. Never open Moku without HTTPS, or the password travels in the clear.
+- **Your own domain:** install [Caddy](https://caddyserver.com) and put this in `/etc/caddy/Caddyfile`. Never open Moku without HTTPS, or your password travels in the clear.
 
   ```
   moku.example.com {
@@ -46,7 +46,9 @@ The app listens on the server itself only. Reach it in one of two ways:
   }
   ```
 
-The browser asks for a user name and password. Any user name works.
+Open Moku and create your account with the invite code. To take no more accounts, remove the code from `/etc/moku-web.env` and restart `moku-web`.
+
+Forgot your password? As `moku`, run `pnpm reset-password you@example.com` in `~/moku`.
 
 ## 3. Connect ChatGPT
 
@@ -71,4 +73,4 @@ cd ~/moku && git pull && pnpm install --frozen-lockfile && pnpm build   # as mok
 systemctl restart moku-web                                             # as root
 ```
 
-Back up `.data` and `state`. `.data/tirion` holds your ChatGPT sign-in, so keep the copy private.
+Back up `.data` and `state`. `.data` holds your ChatGPT sign-in and the accounts, so keep the copy private.

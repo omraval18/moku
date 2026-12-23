@@ -15,6 +15,14 @@ export class ApiError extends Error {
   }
 }
 
+/** The login ended, or was ended elsewhere. */
+function toLogin() {
+  const { pathname, search } = window.location;
+  if (pathname === "/login" || pathname === "/signup") return;
+  const next = encodeURIComponent(pathname + search);
+  window.location.assign(`/login?next=${next}`);
+}
+
 /** `fetch` that rejects with an `ApiError` on any failed response. */
 export async function apiFetch(input: RequestInfo | URL, init?: RequestInit) {
   const response = await fetch(input, init);
@@ -22,6 +30,7 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit) {
   const body = apiErrorSchema.safeParse(
     await response.json().catch(() => null),
   );
+  if (body.data?.error.code === "unauthorized") toLogin();
   throw body.success
     ? new ApiError(body.data.error.code, body.data.error.message)
     : new ApiError("internal", `Request failed (${response.status})`);

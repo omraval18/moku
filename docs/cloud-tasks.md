@@ -4,7 +4,7 @@ Read [brief.md](brief.md), [architecture.md](architecture.md) and `AGENTS.md` fi
 
 The tasks don't depend on each other. Work only in the files your task owns. If you need a change elsewhere, describe it in the PR.
 
-**Do not touch**, because this is being changed locally now: `src/modules/conversation`, `src/modules/agents`, `src/modules/accounts`, `src/modules/night/server/agents`, `src/modules/night/server/crew.ts`, `src/app/api/v1/tasks/[taskId]/messages`, `src/app/api/v1/tasks/[taskId]/reply`.
+**Do not touch**, because this is being changed locally now: `src/modules/conversation`, `src/modules/agents`, `src/modules/accounts`, `src/modules/auth`, `src/proxy.ts`, `src/modules/night/server/agents`, `src/modules/night/server/crew.ts`, `src/app/api/v1/tasks/[taskId]/messages`, `src/app/api/v1/tasks/[taskId]/reply`.
 
 You have no ChatGPT sign-in, GitHub token for a target repo, or Sonar token. Say in the PR what you could not test.
 
@@ -12,7 +12,7 @@ You have no ChatGPT sign-in, GitHub token for a target repo, or Sonar token. Say
 
 Owns `deploy/` and `docs/deploy.md`.
 
-Follow `docs/deploy.md` on a clean Linux machine, word for word: Node, pnpm, Tirion, `gh`, build, `next start` behind the password, and `pnpm night` up to the point where it says ChatGPT is not connected. No Docker. Run `pnpm test` on Linux too, the crash tests above all. Check the units with `systemd-analyze verify` if systemd does not run. Fix what is wrong or missing in the guide and the units.
+Follow `docs/deploy.md` on a clean Linux machine, word for word: Node, pnpm, Tirion, `gh`, build, `next start` with an account created through the invite code, and `pnpm night` up to the point where it says ChatGPT is not connected. No Docker. Run `pnpm test` on Linux too, the crash tests above all. Check the units with `systemd-analyze verify` if systemd does not run. Fix what is wrong or missing in the guide and the units.
 
 ## B. Night jobs in the inbox
 

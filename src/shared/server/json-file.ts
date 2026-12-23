@@ -45,7 +45,8 @@ export function jsonFile<T>(segments: string[], empty: T) {
     const temp = `${file}.${newId()}.tmp`;
     await mkdir(path.dirname(file), { recursive: true });
     try {
-      await writeFile(temp, JSON.stringify(value, null, 2));
+      // Only for the account Moku runs as: some files hold logins.
+      await writeFile(temp, JSON.stringify(value, null, 2), { mode: 0o600 });
       await rename(temp, file);
     } catch (error) {
       await rm(temp, { force: true });

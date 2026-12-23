@@ -5,8 +5,10 @@ import { AppError } from "./errors";
 
 const statusByCode: Record<ErrorCode, number> = {
   invalid_request: 400,
+  unauthorized: 401,
   not_found: 404,
   conflict: 409,
+  rate_limited: 429,
   model_not_configured: 503,
   internal: 500,
 };
@@ -40,7 +42,7 @@ export function route<S extends Schemas>(
   };
 }
 
-/** There is no login, so a page on another site must not change anything. */
+/** The cookie comes along, so a page on another site must not change anything. */
 function rejectOtherSites({ headers }: Request) {
   const site = headers.get("sec-fetch-site");
   const origin = headers.get("origin");

@@ -4,8 +4,10 @@ export const API_BASE = "/api/v1";
 
 export const errorCodes = [
   "invalid_request",
+  "unauthorized",
   "not_found",
   "conflict",
+  "rate_limited",
   "model_not_configured",
   "internal",
 ] as const;

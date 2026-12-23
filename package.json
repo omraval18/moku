@@ -11,6 +11,7 @@
     "format": "biome check --write",
     "typecheck": "next typegen && tsc --noEmit",
     "seed": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seed.ts",
+    "reset-password": "tsx --conditions=react-server scripts/reset-password.ts",
     "test": "vitest run",
     "night": "tsx --conditions=react-server src/modules/night/server/main.ts",
     "night:report": "tsx --conditions=react-server src/modules/night/server/report/main.ts"

@@ -50,3 +50,50 @@
     }
   }
 }
+
+/* The crew on the login screen. `--i` is a member's place in the row. */
+@theme {
+  --animate-crew-rise: crew-rise 0.7s cubic-bezier(0.2, 1.3, 0.4, 1)
+    calc(var(--i, 0) * 70ms) backwards;
+  --animate-crew-breathe: crew-breathe 3.6s ease-in-out
+    calc(var(--i, 0) * -0.7s) infinite;
+  --animate-crew-hop: crew-hop 0.45s ease-out calc(var(--i, 0) * 40ms) infinite;
+  --animate-crew-shake: crew-shake 0.4s ease-in-out;
+  --animate-twinkle: twinkle 4s ease-in-out infinite;
+
+  @keyframes crew-rise {
+    from {
+      transform: translateY(110%);
+    }
+  }
+  @keyframes crew-breathe {
+    50% {
+      transform: scale(1.02, 0.97);
+    }
+  }
+  @keyframes crew-hop {
+    0%,
+    100% {
+      transform: translateY(0) scale(1.04, 0.95);
+    }
+    50% {
+      transform: translateY(-12%) scale(0.98, 1.03);
+    }
+  }
+  @keyframes crew-shake {
+    20%,
+    60% {
+      transform: translateX(-1.2%);
+    }
+    40%,
+    80% {
+      transform: translateX(1.2%);
+    }
+  }
+  @keyframes twinkle {
+    50% {
+      opacity: 0.35;
+      transform: scale(0.7);
+    }
+  }
+}

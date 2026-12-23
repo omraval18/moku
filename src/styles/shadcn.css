@@ -29,3 +29,8 @@
   --color-sidebar-border: var(--color-separator-border);
   --color-sidebar-ring: var(--color-border-focus-ring);
 }
+
+/* BoardUI's own is 4.3:1 on the dark fields. */
+.dark {
+  --color-text-destructive: var(--color-red-400);
+}

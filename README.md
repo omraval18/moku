@@ -18,11 +18,13 @@ pnpm seed                    # optional sample data
 pnpm dev                     # http://localhost:3000
 ```
 
+The first visit asks you to create an account. It is stored in your data folder. Everyone with an account shares the same projects and ChatGPT plan.
+
 Your agents run on your own ChatGPT plan. Install the [Tirion CLI](https://www.tirioncode.com), then open Plans in the sidebar and connect it. Moku needs no API key.
 
 | Variable | Needed | Purpose |
 | --- | --- | --- |
-| `MOKU_PASSWORD` | On a server | Asked for by the browser. A production build does not open without it. |
+| `MOKU_INVITE_CODE` | On a server | Asked for on the sign-up screen. A production build takes no new accounts without it. |
 | `MOKU_DATA_DIR` | No | Data folder. Default: `.data`. |
 
 ## Run a night

@@ -1,5 +1,5 @@
 # Install: see docs/deploy.md
-# The password: /etc/moku-web.env, owned by root with mode 600.
+# The invite code: /etc/moku-web.env, owned by root with mode 600.
 [Unit]
 Description=Moku web app
 After=network-online.target

@@ -1,32 +1,32 @@
-import { createHash, timingSafeEqual } from "node:crypto";
-import { NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
+import { hasUsers, sessionCookie, userOf } from "@/modules/auth/server";
+import type { ApiErrorBody } from "@/shared/api/contract";
 
-const digest = (text: string) => createHash("sha256").update(text).digest();
+const screens = ["/login", "/signup"];
+/** What the login screens need. It holds no data of the user. */
+const open =
+  /^\/(_next|brand|characters|api\/v1\/auth)\/|^\/(icon\.svg|api\/v1\/auth)$/;
 
-/** The password of an `Authorization: Basic` header. The user name is ignored. */
-function passwordOf(header: string | null) {
-  const [scheme, value = ""] = header?.split(" ") ?? [];
-  if (scheme?.toLowerCase() !== "basic") return "";
-  const text = Buffer.from(value, "base64").toString();
-  return text.slice(text.indexOf(":") + 1);
-}
+/** Lets nobody but people with an account in. */
+export async function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  if (open.test(pathname)) return NextResponse.next();
 
-/**
- * Everyone who can open Moku can spend the owner's ChatGPT plan, so a server
- * asks for `MOKU_PASSWORD` and refuses to work without one.
- */
-export function proxy(request: Request) {
-  const expected = process.env.MOKU_PASSWORD;
-  if (!expected) {
-    if (process.env.NODE_ENV !== "production") return NextResponse.next();
-    return new Response("Set MOKU_PASSWORD and restart Moku.", { status: 503 });
+  const user = await userOf(request.cookies.get(sessionCookie)?.value);
+  const isScreen = screens.includes(pathname);
+  const go = (path: string) =>
+    NextResponse.redirect(new URL(path, request.nextUrl));
+
+  if (user) return isScreen ? go("/") : NextResponse.next();
+  if (pathname.startsWith("/api/")) {
+    const error = { code: "unauthorized", message: "Log in first." } as const;
+    return NextResponse.json({ error } satisfies ApiErrorBody, { status: 401 });
   }
-  const given = passwordOf(request.headers.get("authorization"));
-  if (timingSafeEqual(digest(given), digest(expected))) {
-    return NextResponse.next();
-  }
-  return new Response("Password required", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Moku", charset="UTF-8"' },
-  });
+  if (pathname === "/signup") return NextResponse.next();
+  // On a new install there is nobody to log in yet.
+  if (!(await hasUsers())) return go("/signup");
+  if (isScreen) return NextResponse.next();
+  const next =
+    pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
+  return go(`/login${next}`);
 }
